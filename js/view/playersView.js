@@ -274,6 +274,56 @@ function playerTexSet(kit, accent, shorts, skin, hair, back){
     turnedTorso(g,9);
     turnedShorts(g); turnedLegs(g);
   });
+  // --- side shuffle, facing the net: game stance (knees bent, hands in
+  // front), feet pushing apart then closing together ---
+  const shuffleTop=(g)=>{
+    headAt(g,5,2);
+    g.fillStyle=kit;   g.fillRect(3,9,10,6);
+    g.fillStyle=accent;g.fillRect(3,11,10,1);
+    g.fillStyle=skin;
+    g.fillRect(2,10,1,3); g.fillRect(13,10,1,3);
+    g.fillRect(3,13,2,2); g.fillRect(11,13,2,2);
+    g.fillStyle=shorts;g.fillRect(4,15,8,3);
+  };
+  const shuffleA=makeTex(16,22,(g)=>{   // feet apart
+    g.clearRect(0,0,16,22);
+    shuffleTop(g);
+    g.fillStyle=skin;
+    g.fillRect(4,18,2,1); g.fillRect(3,19,2,2); g.fillRect(2,21,3,1);
+    g.fillRect(10,18,2,1); g.fillRect(11,19,2,2); g.fillRect(11,21,3,1);
+  });
+  const shuffleB=makeTex(16,22,(g)=>{   // feet closing together
+    g.clearRect(0,0,16,22);
+    shuffleTop(g);
+    g.fillStyle=skin;
+    g.fillRect(5,18,2,3); g.fillRect(9,18,2,3);
+    g.fillRect(5,21,3,1); g.fillRect(8,21,3,1);
+  });
+  // --- backpedal, still facing the net: upright, arms out for balance,
+  // short steps with the heel of the back foot lifted ---
+  const backTop=(g)=>{
+    headAt(g,5,1);
+    g.fillStyle=kit;   g.fillRect(4,9,8,6);
+    g.fillStyle=accent;g.fillRect(4,11,8,1);
+    g.fillStyle=skin;
+    g.fillRect(3,9,1,3); g.fillRect(12,9,1,3);
+    g.fillRect(2,12,1,1); g.fillRect(13,12,1,1);   // hands out for balance
+    g.fillStyle=shorts;g.fillRect(5,15,6,3);
+  };
+  const backA=makeTex(16,22,(g)=>{
+    g.clearRect(0,0,16,22);
+    backTop(g);
+    g.fillStyle=skin;
+    g.fillRect(6,18,1,3); g.fillRect(5,21,2,1);    // left foot flat
+    g.fillRect(9,18,1,2); g.fillRect(9,20,1,1);    // right heel up, stepping back
+  });
+  const backB=makeTex(16,22,(g)=>{
+    g.clearRect(0,0,16,22);
+    backTop(g);
+    g.fillStyle=skin;
+    g.fillRect(9,18,1,3); g.fillRect(9,21,2,1);    // right foot flat
+    g.fillRect(6,18,1,2); g.fillRect(6,20,1,1);    // left heel up, stepping back
+  });
   // --- run-up plant (third step): feet together, knees bent, both arms
   // swung back for the load before take-off ---
   const spikeLoad=makeTex(16,22,(g)=>{
@@ -299,6 +349,7 @@ function playerTexSet(kit, accent, shorts, skin, hair, back){
     g.fillRect(5,21,2,1); g.fillRect(9,21,2,1);
   });
   return {idle,walkA,walkB,sideA,sideB,ready,bump,dig,set,spikeWind,spikeCock,spikeHit,spikeLoad,
+          shuffleA,shuffleB,backA,backB,
           turned:{ready:readyD,bump:bumpD,set:setD}};
 }
 
@@ -361,12 +412,19 @@ function syncSprite(p, v){
   }else{
     const spd=Math.hypot(p.vx,p.vz);
     if(spd>1.4&&!p.air){
-      const frame=Math.floor(p.stride*3)%2;
-      if(Math.abs(p.vx)>Math.abs(p.vz)*1.15){
-        map=frame?texs.sideB:texs.sideA;     // profile run
-        flip=p.vx<0?-1:1;                     // mirror when going left
-      }else{
-        map=frame?texs.walkB:texs.walkA;      // front run (also backward)
+      // footwork picked by the logic (js/logic/players.js gaitVelocity)
+      const step=(rate)=>Math.floor(p.stride*rate)%2;
+      switch(p.gait){
+        case 'shuffle':                                     // side steps, facing the net
+          map=step(3.2)?texs.shuffleB:texs.shuffleA; break;
+        case 'backpedal':                                   // short steps back, facing the net
+          map=step(4)?texs.backB:texs.backA; break;
+        case 'backRun':                                     // turned around, running to the end line
+          map=step(3)?texs.awayB:texs.awayA; break;
+        case 'sideRun':                                     // profile run
+          map=step(3)?texs.sideB:texs.sideA; flip=p.vx<0?-1:1; break;
+        default:                                            // run toward the net
+          map=step(3)?texs.walkB:texs.walkA;
       }
     }
   }
@@ -387,7 +445,12 @@ function syncSprite(p, v){
  */
 export function createPlayersView(scene, players){
   const views=players.map(p=>{
-    const texs=playerTexSet(...KITS[p.name]);
+    const kit=KITS[p.name];
+    const texs=playerTexSet(...kit);
+    // running to the end line the player has turned around: draw the run
+    // frames from the other side (USA show their face, Sweden their back)
+    const away=playerTexSet(...kit.slice(0,5),!kit[5]);
+    texs.awayA=away.walkA; texs.awayB=away.walkB;
     const mesh=flatPlane(1.0,1.35,texs.idle);
     mesh.position.set(p.x,0.1,p.z);scene.add(mesh);
     const shadow=flatPlane(1.0,0.5,getShadowTex());

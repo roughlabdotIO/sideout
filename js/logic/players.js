@@ -19,6 +19,18 @@ export const RESP_AIR = 2.5;
 export const RESP_BRAKE = 30;
 /** Below this speed a player on the sand with no input stands still. */
 const STOP_SPEED = 0.35;
+
+/**
+ * Footwork: share of PLAYER_SPEED by direction.
+ *   forward (toward the net) and sprints (side run, turned back run): 1
+ *   side shuffle, still facing the net: SHUFFLE_SPEED
+ *   backpedal, still facing the net:     BACKPEDAL_SPEED
+ * Holding a backward direction longer than BACKPEDAL_TIME turns the player
+ * around into a full-speed run toward the end line.
+ */
+export const SHUFFLE_SPEED = 0.75;
+export const BACKPEDAL_SPEED = 0.65;
+export const BACKPEDAL_TIME = 0.35;
 /** Dive: launch speed, time airborne, time lying on the sand after. */
 export const DIVE_SPEED = 12;
 export const DIVE_TIME = 0.42;
@@ -71,6 +83,13 @@ function makePlayer({ name, side }, [x, z]) {
     approach: null, swingQueued: false,
     /** Countdown after an action press: a second press within it is a double tap. */
     tapT: 0,
+    /**
+     * Footwork while running on the sand (see gaitVelocity):
+     * 'idle' | 'run' | 'shuffle' | 'sideRun' | 'backpedal' | 'backRun'.
+     */
+    gait: 'idle',
+    /** How long a backward direction has been held (backpedal → turn and run). */
+    backT: 0,
   };
 }
 
@@ -185,6 +204,35 @@ export function startDive(p, target) {
   const d = Math.hypot(dx, dz) || 1;
   p.vx = dx / d * DIVE_SPEED; p.vz = dz / d * DIVE_SPEED;
   p.diveT = DIVE_TIME; p.diveDx = dx;
+}
+
+/**
+ * Footwork: turn a stick direction into a target velocity and pick the gait.
+ *   forward                → 'run', full speed
+ *   sideways               → 'shuffle' facing the net (SHUFFLE_SPEED),
+ *                            or 'sideRun' in profile at full speed with `sprint`
+ *   backward               → 'backpedal' facing the net (BACKPEDAL_SPEED);
+ *                            held past BACKPEDAL_TIME (or with `sprint`) the
+ *                            player turns: 'backRun' at full speed
+ * Diagonals scale each component on its own (e.g. forward 100% + side 75%).
+ * @param {number} mx stick x, −1..1 (lateral, along the net)
+ * @param {number} mz stick z, −1..1 (toward / away from the net)
+ * @param {boolean} sprint run instead of shuffling
+ * @returns {{ vx: number, vz: number }}
+ */
+export function gaitVelocity(p, mx, mz, sprint, dt) {
+  const mag = Math.hypot(mx, mz);
+  if (mag < 0.05) { p.backT = 0; p.gait = 'idle'; return { vx: 0, vz: 0 }; }
+  const along = -mz * p.side;                       // > 0: toward the net
+  const lateral = Math.abs(mx);
+  if (along < -0.3 * mag) p.backT += dt; else p.backT = 0;
+  const turnedBack = sprint || p.backT > BACKPEDAL_TIME;
+  const fx = sprint ? 1 : SHUFFLE_SPEED;
+  const fz = along >= 0 ? 1 : (turnedBack ? 1 : BACKPEDAL_SPEED);
+  if (lateral > Math.abs(along) * 1.15) p.gait = sprint ? 'sideRun' : 'shuffle';
+  else if (along >= 0) p.gait = 'run';
+  else p.gait = turnedBack ? 'backRun' : 'backpedal';
+  return { vx: mx * PLAYER_SPEED * fx, vz: mz * PLAYER_SPEED * fz };
 }
 
 /**

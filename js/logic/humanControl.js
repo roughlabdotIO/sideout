@@ -1,5 +1,5 @@
 import {
-  PLAYER_SPEED, movePlayer, isBusy, startJump, startDive,
+  PLAYER_SPEED, movePlayer, gaitVelocity, isBusy, startJump, startDive,
   startApproach, stepApproach,
 } from './players.js';
 import { pressAction, stepAim, tickTap, attackPoint } from './aim.js';
@@ -10,7 +10,9 @@ import { landingPoint } from './ball.js';
 // game and the shot lab. Pure logic: feedback (sound, sand) goes
 // through ctx.fx, the serve is handled by the game before this.
 //
-//   arrows        run · while planted: move the aim cursor
+//   arrows        run (forward) · shuffle sideways · backpedal (turns and runs if held)
+//                 · while planted: move the aim cursor
+//   SPRINT held   sideways in a profile run, backward turning at once
 //   BUMP/SET/AUTO plant & aim (hold = higher touch) · double tap = dive
 //   ATTACK        three-step run-up (arrows: path, else toward the ball) and jump
 //                 · again in the air = spike
@@ -22,9 +24,9 @@ const SWING_WINDOW = 0.1;
 
 /**
  * @param {object} p the human-controlled player
- * @param {{ mx:number, mz:number, bump:boolean, set:boolean, atk:boolean, auto:boolean,
+ * @param {{ mx:number, mz:number, sprint?:boolean, bump:boolean, set:boolean, atk:boolean, auto:boolean,
  *           held:(mode:string)=>boolean }} input
- *   stick (−1..1), button presses this frame (edges), and whether the button
+ *   stick (−1..1), sprint held, button presses this frame (edges), and whether the button
  *   that opened the aim is still held
  * @param {number} dt
  * @param {{ ball:object, court:object, shots:object, canAct:boolean,
@@ -42,11 +44,15 @@ export function updateHumanControl(p, input, dt, ctx) {
     if (ev === 'step') fx.step(p);
     else if (ev === 'jump') fx.jump(p);
   } else if (p.aim) {
+    p.gait = 'idle'; p.backT = 0;
     movePlayer(p, 0, 0, dt, court);
     stepAim(p, ball, court, mx, mz, dt, input.held(p.aim.mode));
+  } else if (p.air) {
+    movePlayer(p, mx * PLAYER_SPEED * 0.3, mz * PLAYER_SPEED * 0.3, dt, court);
   } else {
-    const maxSp = PLAYER_SPEED * (p.air ? 0.3 : 1);
-    movePlayer(p, mx * maxSp, mz * maxSp, dt, court);
+    // footwork: forward run, side shuffle or sprint, backpedal or turn-and-run
+    const v = gaitVelocity(p, mx, mz, !!input.sprint, dt);
+    movePlayer(p, v.vx, v.vz, dt, court);
   }
   p.cool = Math.max(0, p.cool - dt);
 

@@ -51,7 +51,8 @@
   <div id="feeds"></div>
 
   <h2>COMANDI</h2>
-  <div class="row"><b>Frecce/WASD</b> muovi il giocatore</div>
+  <div class="row"><b>Frecce/WASD</b> muovi: avanti corsa · di lato passo laterale fronte rete · indietro passi all'indietro (se tieni, si gira e corre)</div>
+  <div class="row"><b>Shift</b> tenuto: di lato corre di profilo, indietro si gira subito</div>
   <div class="row"><b>Z</b> bagher · <b>X</b> alzata · <b>Spazio</b> decide il gioco:<br>
     mentre arriva la palla il giocatore <b>si pianta</b>, le frecce muovono il <b>mirino</b>,
     il colpo parte da solo quando la palla è in portata. Ripremi per annullare.</div>
@@ -304,7 +305,7 @@ const HUMAN_FX = {
 };
 function updateHuman(dt, p) {
   const { mx, mz } = stick();
-  updateHumanControl(p, { mx, mz, ...edges, held: actionHeld }, dt,
+  updateHumanControl(p, { mx, mz, sprint: !!(keysDown.ShiftLeft || keysDown.ShiftRight), ...edges, held: actionHeld }, dt,
     { ball, court: court(), shots, canAct: true, fx: HUMAN_FX });
 }
 
