@@ -6,22 +6,25 @@ import { netCrossEvent } from './court.js';
 // decides points, whistles and sand puffs.
 // ============================================================
 
-/** Gravity acting on the ball (world units / s²). */
-export const BALL_G = 22;
+/** Gravity acting on the ball (world units / s²). Lower = longer hang, slower game. */
+export const BALL_G = 16;
 
 /** Positions kept for the trail ghosts (most recent first). */
 const TRAIL_LEN = 14;
 
 /** Lateral push per second while aftertouch is active. */
-const AFTERTOUCH_PUSH = 13;
+const AFTERTOUCH_PUSH = 10;
 
 /**
  * Air drag on the horizontal speed: dv/dt = −DRAG_C·|v|·v (capped).
  * Over a flight of t seconds a ball starting at speed v covers
  * ln(1 + DRAG_C·v·t) / DRAG_C, which launches and predictions account for.
  */
-const DRAG_C = 0.015;
+const DRAG_C = 0.022;
 const DRAG_MAX = 0.9;
+
+/** Incoming horizontal speed that counts as a hard-driven ball (dig / trail / hot ring). */
+export const HARD_BALL_SPEED = 7.2;
 
 /** Horizontal distance covered in t seconds from speed v, with drag. */
 function dragDistance(v, t) {
@@ -42,6 +45,8 @@ export function createBall(startSide) {
     x: 0, y: 1, z: 6.5, vx: 0, vy: 0, vz: 0, live: false,
     // rally bookkeeping read and written by the game rules
     lastSide: startSide, touches: 0, lastToucher: null, chainQ: 0.7,
+    /** True from serve toss until the ball crosses the net (teammates must not touch). */
+    serveFlight: false,
     // spin & float serve
     spin: 0, spinRate: 0, wobble: false,
     /** Seconds left in which the human can curve the ball sideways. */
@@ -56,6 +61,7 @@ export function createBall(startSide) {
 /** Dead ball between points: clears flight-only state. */
 export function resetBall(ball) {
   ball.live = false;
+  ball.serveFlight = false;
   ball.aftertouch = 0;
   ball.squashT = 0;
   ball.hist.length = 0;
@@ -72,17 +78,30 @@ export function launchBall(ball, px, pz, tx, tz, vyUp, hard, power = 1, inherit 
   const y0 = Math.max(ball.y, 0.2);
   const T = (vyUp + Math.sqrt(vyUp * vyUp + 2 * BALL_G * y0)) / BALL_G;
   // speed that reaches the target in T despite air drag
-  const D = Math.hypot(tx - px, tz - pz);
+  const dx = tx - px, dz = tz - pz;
+  const D = Math.hypot(dx, dz);
   const k = D > 1e-6 ? dragSpeedFor(D, T) / D : 0;
-  ball.vx = ((tx - px) * k * power) * (1 - inherit) + inVx * inherit;
-  ball.vz = ((tz - pz) * k * power) * (1 - inherit) + inVz * inherit;
+  // Aimed outbound velocity (lands on target).
+  const outVx = dx * k * power;
+  const outVz = dz * k * power;
+  // Inherit only the part of incoming speed that HELPS toward the target.
+  // Incoming momentum toward your own end line must not yank the ball backward.
+  let addVx = 0, addVz = 0;
+  if (inherit > 0 && D > 1e-6) {
+    const nx = dx / D, nz = dz / D;
+    const along = Math.max(0, inVx * nx + inVz * nz);
+    addVx = nx * along * inherit;
+    addVz = nz * along * inherit;
+  }
+  ball.vx = outVx * (1 - inherit) + addVx;
+  ball.vz = outVz * (1 - inherit) + addVz;
   ball.vy = vyUp;
   ball.live = true;
   // spin: spikes rip, soft touches roll; sign follows the lateral direction
   const sgn = Math.sign(ball.vx || ((Math.random() < 0.5) ? 1 : -1));
-  ball.spinRate = (hard ? 15 : 6.5) * sgn * (0.7 + Math.random() * 0.5);
+  ball.spinRate = (hard ? 12 : 5) * sgn * (0.7 + Math.random() * 0.5);
   ball.wobble = false;   // float serves opt back in after the call
-  ball.squashT = 0.07;
+  ball.squashT = 0.09;
 }
 
 /** Float serve: almost no spin, the ball knuckles in flight. */
@@ -122,8 +141,8 @@ export function stepBall(ball, dt, court, steer = 0) {
   ball.spin += ball.spinRate * dt;
   ball.spinRate -= ball.spinRate * 0.25 * dt;
   // float-serve knuckle: a no-spin ball drifts unpredictably
-  if (ball.wobble && Math.hypot(ball.vx, ball.vz) > 5) {
-    ball.vx += rnd(4.5) * dt;
+  if (ball.wobble && Math.hypot(ball.vx, ball.vz) > 4) {
+    ball.vx += rnd(3.2) * dt;
   }
   const hsp = Math.hypot(ball.vx, ball.vz);
   const k = Math.min(DRAG_MAX, DRAG_C * hsp);
@@ -135,6 +154,14 @@ export function stepBall(ball, dt, court, steer = 0) {
   ball.x += ball.vx * dt;
   ball.z += ball.vz * dt;
   ball.y += ball.vy * dt;
+
+  // clear serve lock on any net-plane crossing (incl. clean clears:
+  // netCrossEvent returns null when the ball flies over the tape)
+  const prevRel = prevZ - court.centerZ;
+  const curRel = ball.z - court.centerZ;
+  if (ball.serveFlight && prevRel !== 0 && Math.sign(prevRel) !== Math.sign(curRel)) {
+    ball.serveFlight = false;
+  }
 
   const netEvt = netCrossEvent(prevZ, ball.z, ball.x, ball.y, ball.vy, dt, court);
   if (netEvt) {

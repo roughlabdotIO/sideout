@@ -26,10 +26,10 @@
     z-index:11;user-select:none;white-space:pre-line;
   }
   #help{
-    position:fixed;bottom:8px;left:50%;transform:translateX(-50%);
+    position:fixed;top:50%;left:8px;transform:translateY(-50%);
     font-family:'Courier New',monospace;color:#cfe8ff;text-shadow:1px 1px 0 #000;
-    font-size:13px;letter-spacing:1px;z-index:10;user-select:none;text-align:center;
-    background:rgba(0,0,30,.45);padding:3px 10px;
+    font-size:12px;letter-spacing:1px;z-index:10;user-select:none;text-align:left;
+    background:rgba(0,0,30,.55);padding:10px 12px;max-width:220px;line-height:1.55;
   }
   #toast{
     position:fixed;top:60px;left:50%;transform:translateX(-50%);
@@ -73,7 +73,12 @@
 <div id="banner">SENSIBLE BEACH VOLLEY
 USA vs SWEDEN
 PRESS SPACE TO SERVE</div>
-<div id="help">MOVE: ARROWS/WASD (SHIFT/L1 = SPRINT) · <b>Z</b>/<b>X</b>/SPACE: PLANT &amp; AIM (HOLD = HIGHER · 2× = DIVE) · <b>C</b>: RUN-UP (ARROWS = PATH), <b>C</b> AGAIN: SPIKE · <b>1/2/3</b>: COURT · P: PAD</div>
+<div id="help">
+  MOVE: ARROWS/WASD<br>SHIFT = SPRINT<br><br>
+  SERVE: <b>Z</b>/<b>ZZ</b>/<b>ZZZ</b><br>FLOAT · JUMP FLOAT · JUMP SPIN<br><b>C</b>: SKYBALL<br>HOLD <b>A</b> TO HIT<br><br>
+  RALLY: NEAR RING = CLEAN<br><b>Z</b>/<b>X</b>/SPACE HOOK<br>ARROWS AIM RETURN<br>OUTSIDE = DIRTY<br><b>C</b>: ATTACK<br><br>
+  <b>1/2/3</b>: COURT · P: PAD<br><b>G</b>: GRID 1m
+</div>
 <div id="toast"></div>
 <div id="servebox">
   <canvas id="refIcon" width="24" height="24"></canvas>
@@ -92,7 +97,7 @@ import {
 } from './js/logic/court.js';
 import { createVenue } from './js/logic/venue.js';
 import {
-  createBall, launchBall, makeFloat, stepBall, recordTrail,
+  createBall, launchBall, stepBall, recordTrail,
   landingPoint as ballLandingPoint,
 } from './js/logic/ball.js';
 import {
@@ -107,12 +112,21 @@ import {
 } from './js/logic/players.js';
 import { createShots } from './js/logic/shots.js';
 import { updateHumanControl } from './js/logic/humanControl.js';
+import {
+  SERVE_TYPE, SERVE_LABELS,
+  createServeSelect, tapServeSelect, tickServeSelect, clearServeSelect,
+  beginServeToss, clearServe, stepServe, stepAiServe, pickAiServeType,
+} from './js/logic/serve.js';
 // ---------- view: what gets drawn ----------
 import { makeTex, flatPlane } from './js/view/textures.js';
 import { createVenueView } from './js/view/venueView.js';
 import { createPlayersView } from './js/view/playersView.js';
 import { createBallView } from './js/view/ballView.js';
 import { createAimView } from './js/view/aimView.js';
+import { createGridView } from './js/view/gridView.js';
+import { createSandWearView } from './js/view/sandWearView.js';
+import { syncPlayerCell } from './js/logic/grid.js';
+import { createSandWear } from './js/logic/sandWear.js';
 import { REF_AUTH_TIME } from './js/view/npcView.js';
 
 // ============================================================
@@ -173,6 +187,19 @@ const playersView=createPlayersView(scene, players);
 
 const ballView=createBallView(scene);
 const aimView=createAimView(scene);
+const gridView=createGridView(scene);
+/** Sand wear per court id — accumulates during the match, resets on newMatch. */
+const sandWearByCourt=new Map();
+function sandWearFor(c){
+  let entry=sandWearByCourt.get(c.id);
+  if(!entry){
+    const wear=createSandWear(c);
+    entry={ wear, view:createSandWearView(scene, wear) };
+    sandWearByCourt.set(c.id, entry);
+  }
+  return entry;
+}
+sandWearFor(court());
 const marker=flatPlane(0.6,0.4,markerTex);marker.position.y=0.13;scene.add(marker);
 // referees are drawn by js/view/npcView.js; this drives the arm sweep
 let authT=0;   // service-authorization sweep timer
@@ -269,11 +296,20 @@ addEventListener('keydown',e=>{
     if(e.code==='KeyC'||e.code==='KeyL')btnEdges.atk=true;    // ATTACCO (salto + schiacciata)
     if(e.code==='Space')btnEdges.auto=true;                   // tasto intelligente
   }
-  if(e.code==='KeyP'&&pad.connected){cfgOpen?closeCfg():openCfg();return;}
+  if(e.code==='KeyP'&&pad.connected){
+    if(cfgOpen){ loadPadMap(); closeCfg(); }   // cancel: back to the saved mapping
+    else openCfg();
+    return;
+  }
   if(!e.repeat&&(e.code==='Digit1'||e.code==='Digit2'||e.code==='Digit3')){
     const ids=['main','side-left','side-right'];
     const idx=+(e.code.replace('Digit',''))-1;
     if(ids[idx])switchCourt(ids[idx]);
+    return;
+  }
+  if(!e.repeat&&e.code==='KeyG'){
+    const on=gridView.toggle();
+    showToast(on?'GRID ON (1m)':'GRID OFF',1200);
     return;
   }
   if(match.state==='over'&&e.code==='Enter')newMatch();
@@ -281,18 +317,56 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{keys[e.code]=false;keysDown[e.code]=false;});
 
 // ============================================================
-// GAMEPAD (PlayStation-type) — Gamepad API + config wizard
-// Left stick / d-pad = move · one configurable ACTION button
-// Open config with OPTIONS (btn 9) or the C key when connected
+// GAMEPAD (PlayStation-type) — Gamepad API + mapping wizard
+// Left stick / d-pad = move (fixed). Every action has its own button,
+// chosen in the wizard and remembered by the browser (localStorage).
+// Open the wizard with OPTIONS (btn 9) or the P key when connected
 // ============================================================
 const PAD_LABELS={0:'CROSS (X)',1:'CIRCLE (O)',2:'SQUARE',3:'TRIANGLE',
   4:'L1',5:'R1',6:'L2',7:'R2',8:'SHARE/CREATE',9:'OPTIONS',
   10:'L3',11:'R3',12:'D-PAD UP',13:'D-PAD DOWN',14:'D-PAD LEFT',15:'D-PAD RIGHT',16:'PS'};
 function padLabel(i){return PAD_LABELS[i]||('BUTTON '+i);}
-const PAD_SPRINT=4;   // L1 held = sprint (side run, turn and run backward)
+// the mappable actions, in wizard order: [pad field, name, what it does, default button]
+const PAD_ACTIONS=[
+  ['btnBump',  'BUMP / HIT',       'rally: bagher · serve: HOLD to strike',   0],
+  ['btnSet',   'SET / SERVE TAP',  'rally: palleggio · serve: Z/ZZ/ZZZ taps', 2],
+  ['btnAtk',   'ATTACK / SKY',     'rally: run-up · serve: skyball',          1],
+  ['btnAuto',  'SMART / STRIKE',   'rally: auto touch · serve: alt. strike',  3],
+  ['btnSprint','SPRINT (HOLD)',    'side run · turn at once and run back',    4],
+];
+const PAD_SUMMARY=PAD_ACTIONS.length+1;      // wizard stage showing the whole mapping
+const PAD_STORE='sensibleBeach.padMap.v1';
+const PAD_DZ=0.28;
 
-const pad={connected:false,index:null,id:'',btnBump:0,btnSet:2,btnAtk:1,dz:0.28,prev:[]};
-const padInput={mx:0,mz:0,bumpPressed:false,setPressed:false,atkPressed:false,bumpHeld:false,setHeld:false,sprintHeld:false};
+const pad={connected:false,index:null,id:'',dz:PAD_DZ,prev:[]};
+function padDefaults(){ PAD_ACTIONS.forEach(([key,,,def])=>{pad[key]=def;}); pad.dz=PAD_DZ; }
+/** Read the saved mapping; anything missing or odd falls back to the defaults. */
+function loadPadMap(){
+  padDefaults();
+  try{
+    const saved=JSON.parse(localStorage.getItem(PAD_STORE)||'null');
+    if(!saved)return;
+    const btns=PAD_ACTIONS.map(([key])=>saved[key]);
+    const valid=btns.every(b=>Number.isInteger(b)&&b>=0&&b<12&&b!==9)&&new Set(btns).size===btns.length;
+    if(valid)PAD_ACTIONS.forEach(([key])=>{pad[key]=saved[key];});
+    if(typeof saved.dz==='number'&&saved.dz>=0.10&&saved.dz<=0.50)pad.dz=saved.dz;
+  }catch(err){ /* storage blocked or corrupted: keep the defaults */ }
+}
+function savePadMap(){
+  try{
+    const out={dz:pad.dz};
+    PAD_ACTIONS.forEach(([key])=>{out[key]=pad[key];});
+    localStorage.setItem(PAD_STORE,JSON.stringify(out));
+    return true;
+  }catch(err){ return false; }
+}
+loadPadMap();
+/** One-line summary of the mapping, for the toasts. */
+function padMapText(){
+  return PAD_ACTIONS.map(([key,name])=>padLabel(pad[key])+'='+name.split(' ')[0]).join(' ');
+}
+const padInput={mx:0,mz:0,bumpPressed:false,setPressed:false,atkPressed:false,autoPressed:false,
+  bumpHeld:false,setHeld:false,autoHeld:false,sprintHeld:false};
 let cfgOpen=false, cfgStage=0;
 const toast=document.getElementById('toast');
 const padcfg=document.getElementById('padcfg');
@@ -308,7 +382,7 @@ addEventListener('gamepadconnected',e=>{
   pad.connected=true;pad.index=e.gamepad.index;
   pad.id=(e.gamepad.id||'GAMEPAD').slice(0,28).toUpperCase();
   pad.prev=[];
-  showToast('PAD CONNECTED: '+pad.id+' · '+padLabel(pad.btnBump)+'=BUMP '+padLabel(pad.btnSet)+'=SET '+padLabel(pad.btnAtk)+'=ATTACK · OPTIONS/P TO CONFIGURE');
+  showToast('PAD CONNECTED: '+pad.id+' · '+padMapText()+' · OPTIONS/P TO MAP THE BUTTONS',6500);
   beep(700,0.08,'square',0.07);
 });
 addEventListener('gamepaddisconnected',e=>{
@@ -348,35 +422,32 @@ function closeCfg(){
   beep(760,0.08,'square',0.08);
 }
 function renderCfg(){
-  const step=(n,name,desc)=>'<h2>PAD SETUP '+n+'/4</h2>'+
-    '<div class="row">'+pad.id+'</div>'+
-    '<div class="row" style="margin-top:14px;font-size:17px">PRESS THE BUTTON FOR<br><span class="hl">'+name+'</span></div>'+
-    '<div class="row" style="font-size:12px">'+desc+'</div>'+
-    '<div class="hint">MOVE: LEFT STICK / D-PAD (fixed) · OPTIONS = CANCEL</div>';
-  if(cfgStage===1){
-    padcfgInner.innerHTML=step(1,'BUMP / RECEPTION','bagher & diving save');
-  }else if(cfgStage===2){
-    padcfgInner.innerHTML=step(2,'SET','palleggio · bump-set on low balls');
-  }else if(cfgStage===3){
-    padcfgInner.innerHTML=step(3,'ATTACK','jump, then press again to spike');
+  const total=PAD_SUMMARY;
+  if(cfgStage<PAD_SUMMARY){
+    const [,name,desc]=PAD_ACTIONS[cfgStage-1];
+    const done=PAD_ACTIONS.slice(0,cfgStage-1)
+      .map(([key,n])=>'<div class="row" style="font-size:11px">'+n+': <span class="hl">'+padLabel(pad[key])+'</span></div>').join('');
+    padcfgInner.innerHTML='<h2>PAD MAPPING '+cfgStage+'/'+total+'</h2>'+
+      '<div class="row">'+pad.id+'</div>'+
+      '<div class="row" style="margin-top:14px;font-size:17px">PRESS THE BUTTON FOR<br><span class="hl">'+name+'</span></div>'+
+      '<div class="row" style="font-size:12px">'+desc+'</div>'+done+
+      '<div class="hint">MOVE: LEFT STICK / D-PAD (fixed) · A BUTTON ALREADY TAKEN IS IGNORED · OPTIONS = CANCEL</div>';
   }else{
     padcfgInner.innerHTML=
-      '<h2>PAD SETUP 4/4</h2>'+
+      '<h2>PAD MAPPING '+total+'/'+total+'</h2>'+
       '<div class="row">MOVE: <span class="hl">LEFT STICK / D-PAD</span></div>'+
-      '<div class="row">BUMP: <span class="hl">'+padLabel(pad.btnBump)+'</span></div>'+
-      '<div class="row">SET: <span class="hl">'+padLabel(pad.btnSet)+'</span></div>'+
-      '<div class="row">ATTACK: <span class="hl">'+padLabel(pad.btnAtk)+'</span></div>'+
+      PAD_ACTIONS.map(([key,name])=>'<div class="row">'+name+': <span class="hl">'+padLabel(pad[key])+'</span></div>').join('')+
       '<div class="row">STICK DEADZONE: <span class="hl">'+pad.dz.toFixed(2)+'</span> (D-PAD ◄ ► TO ADJUST)</div>'+
       '<div class="row" style="margin-top:14px">MOVE THE STICK TO TEST: <span class="hl" id="stickTest">·</span></div>'+
-      '<div class="hint">PRESS <span class="hl">'+padLabel(pad.btnBump)+'</span> TO CONFIRM · OPTIONS TO REMAP</div>';
+      '<div class="hint">PRESS <span class="hl">'+padLabel(pad.btnBump)+'</span> TO SAVE · OPTIONS TO MAP AGAIN · SHARE = DEFAULTS</div>';
   }
 }
 
 // per-frame gamepad poll: fills padInput and drives the config wizard
 function pollPad(){
   padInput.mx=0;padInput.mz=0;
-  padInput.bumpPressed=false;padInput.setPressed=false;padInput.atkPressed=false;
-  padInput.bumpHeld=false;padInput.setHeld=false;padInput.sprintHeld=false;
+  padInput.bumpPressed=false;padInput.setPressed=false;padInput.atkPressed=false;padInput.autoPressed=false;
+  padInput.bumpHeld=false;padInput.setHeld=false;padInput.autoHeld=false;padInput.sprintHeld=false;
   const gp=padGp();
   if(!gp)return;
   // edge detection over all buttons
@@ -389,22 +460,19 @@ function pollPad(){
 
   if(pressed.includes(9)){            // OPTIONS toggles / cancels / remaps
     if(!cfgOpen)openCfg();
-    else if(cfgStage===4){cfgStage=1;renderCfg();}
-    else closeCfg();
+    else if(cfgStage===PAD_SUMMARY){cfgStage=1;renderCfg();}
+    else{ loadPadMap(); closeCfg(); }         // cancelled half-way: back to the saved mapping
     return;
   }
 
   if(cfgOpen){
-    if(cfgStage<=3){
-      // capture one distinct button per fundamental
-      const used=[];
-      if(cfgStage>1)used.push(pad.btnBump);
-      if(cfgStage>2)used.push(pad.btnSet);
+    if(cfgStage<PAD_SUMMARY){
+      // capture one distinct button per action (face buttons, shoulders,
+      // triggers, stick clicks, share — not the d-pad, OPTIONS or PS)
+      const used=PAD_ACTIONS.slice(0,cfgStage-1).map(([key])=>pad[key]);
       const b=pressed.find(i=>i!==9&&i!==16&&i<12&&!used.includes(i));
       if(b!==undefined){
-        if(cfgStage===1)pad.btnBump=b;
-        else if(cfgStage===2)pad.btnSet=b;
-        else pad.btnAtk=b;
+        pad[PAD_ACTIONS[cfgStage-1][0]]=b;
         cfgStage++;renderCfg();beep(620,0.05,'square',0.07);
       }
     }else{
@@ -416,9 +484,12 @@ function pollPad(){
         const on=Math.hypot(ax,az)>pad.dz;
         t.textContent=on?('x:'+ax.toFixed(2)+' y:'+az.toFixed(2)):'· (in deadzone)';
       }
-      if(pressed.includes(pad.btnBump)){
+      // SHARE restores the defaults, unless it is itself the confirm button
+      if(pressed.includes(8)&&pad.btnBump!==8){ padDefaults(); renderCfg(); beep(440,0.06,'square',0.07); }
+      else if(pressed.includes(pad.btnBump)){
+        const saved=savePadMap();
         closeCfg();
-        showToast('PAD READY · '+padLabel(pad.btnBump)+'=BUMP '+padLabel(pad.btnSet)+'=SET '+padLabel(pad.btnAtk)+'=ATTACK');
+        showToast((saved?'PAD MAPPING SAVED · ':'PAD READY (NOT SAVED: BROWSER STORAGE BLOCKED) · ')+padMapText(),6500);
       }
     }
     return; // while configuring, no game input
@@ -435,9 +506,11 @@ function pollPad(){
   padInput.bumpPressed=pressed.includes(pad.btnBump);
   padInput.setPressed=pressed.includes(pad.btnSet);
   padInput.atkPressed=pressed.includes(pad.btnAtk);
+  padInput.autoPressed=pressed.includes(pad.btnAuto);
   padInput.bumpHeld=!!pad.prev[pad.btnBump];
   padInput.setHeld=!!pad.prev[pad.btnSet];
-  padInput.sprintHeld=!!pad.prev[PAD_SPRINT];   // L1: run instead of shuffling
+  padInput.autoHeld=!!pad.prev[pad.btnAuto];
+  padInput.sprintHeld=!!pad.prev[pad.btnSprint];   // run instead of shuffling
 }
 
 function setHUD(){
@@ -454,18 +527,62 @@ function hideBanner(){banner.style.display='none';}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
 function rnd(a){return (Math.random()*2-1)*a;}
 
+const serveSelect=createServeSelect();
+/** Human strike input for the active toss (filled in updateHuman, consumed after ball step). */
+const serveStrike={ down:false, pressed:false, released:false, aimX:0, aimZ:0, prevDown:false };
+
 function setupServe(){
   hitstop=0;
   setupServeRules(match, players, ball, court());
+  clearServeSelect(serveSelect);
+  serveStrike.down=false;serveStrike.pressed=false;serveStrike.released=false;serveStrike.prevDown=false;
+  assignHumanControl();
   setHUD();setTouchHUD();
   if(match.state==='over'){
     showBanner((match.winner===SIDE_USA?'USA WINS THE MATCH!':'SWEDEN WINS THE MATCH!')+'\nPRESS ENTER TO REPLAY');
   }else{
     refBlink=0;
-    showBanner(match.servingSide===SIDE_USA?'USA TO SERVE\nPRESS SPACE':'SWEDEN SERVING…');
+    showBanner(match.servingSide===SIDE_USA
+      ?'USA TO SERVE\nZ/ZZ/ZZZ · C SKYBALL · HOLD A TO HIT'
+      :'SWEDEN SERVING…');
   }
 }
-function newMatch(){ resetScore(match); setupServe(); }
+
+function completeServeStrike(p){
+  const label=SERVE_LABELS[p.serve?.type]||'SERVE';
+  clearServe(p);
+  clearServeSelect(serveSelect);
+  startRally(match,ball,p);
+  hideBanner();
+  ball.aftertouch=p.side===SIDE_USA?0.55:0;
+  setTouchHUD();
+  hitstop=Math.max(hitstop,0.05);
+  beep(200,0.07,'square',0.11);
+  showToast(label,1800);
+}
+
+function failServeToss(p){
+  ball.live=false;
+  clearServe(p);
+  clearServeSelect(serveSelect);
+  pointTo(-p.side,'SERVICE ERROR!');
+}
+
+function startServeType(p, type, silent=false){
+  clearServeSelect(serveSelect);
+  beginServeToss(ball,p,type,court());
+  if(!silent){
+    showToast(SERVE_LABELS[type]||type,2200);
+    beep(520,0.05,'triangle',0.07);
+    showBanner((SERVE_LABELS[type]||'SERVE')+'\nHOLD A TO HIT');
+  }
+}
+function newMatch(){
+  resetScore(match);
+  // fresh match → flat sand again
+  sandWearByCourt.forEach(({ view })=>view.reset());
+  setupServe();
+}
 
 // ---------- ball launch ----------
 function hitBall(px,pz,tx,tz,vyUp,hard,power=1,inherit=0){
@@ -530,26 +647,34 @@ function movePlayer(p,tvx,tvz,dt){ movePlayerBody(p,tvx,tvz,dt,court()); }
 const busy=isBusy;
 
 // ---------- human control ----------
-function humanPlayer(){
-  // whoever is aiming, winding up a touch or running up to attack keeps the control
-  const busyHuman=players.find(p=>p.side===SIDE_USA&&(p.aim||p.approach||p.swingQueued||(p.windup>0&&p.wKind==='human')));
-  if(busyHuman)return busyHuman;
-  const lp=landingPoint();
-  const ref=ball.live?lp:ball;
-  let us=players.filter(p=>p.side===SIDE_USA);
-  if(ball.lastToucher&&ball.lastToucher.side===SIDE_USA){
-    const others=us.filter(p=>p!==ball.lastToucher);
-    if(others.length)us=others;
+// One USA player is locked for the whole rally; the partner is always AI.
+// Later we will allow switching / using both — for now no auto-activate on ball.
+let humanCtrl=null;
+
+function assignHumanControl(){
+  const us=players.filter(p=>p.side===SIDE_USA);
+  if(match.servingSide===SIDE_USA&&match.server&&match.server.side===SIDE_USA){
+    humanCtrl=match.server;           // you serve with the rotation server
+  }else{
+    humanCtrl=us[0]||players[0];      // primary receiver slot (USA-1); partner stays AI
   }
-  return us.reduce((a,b)=>
-    Math.hypot(a.x-ref.x,a.z-ref.z)<Math.hypot(b.x-ref.x,b.z-ref.z)?a:b);
+  // drop any leftover human intents on the partner
+  us.forEach(p=>{
+    if(p===humanCtrl)return;
+    p.aim=null;p.wAim=null;p.approach=null;p.swingQueued=false;
+    if(p.wKind==='human'){p.windup=0;p.wKind=null;}
+  });
+}
+
+function humanPlayer(){
+  return humanCtrl||players[0];
 }
 
 // is the button that opened the aim still held? (charges the touch height)
 function actionHeld(mode){
   if(mode==='bump')return !!(keysDown['KeyZ']||keysDown['KeyJ']||padInput.bumpHeld);
   if(mode==='set') return !!(keysDown['KeyX']||keysDown['KeyK']||padInput.setHeld);
-  return !!keysDown['Space'];
+  return !!(keysDown['Space']||padInput.autoHeld);
 }
 
 // feedback for the human player's body actions (logic in js/logic/humanControl.js)
@@ -560,26 +685,62 @@ const HUMAN_FX={
 };
 
 function updateHuman(dt,p){
+  const serving=canServe(match,SIDE_USA)&&p===match.server;
+  const tossActive=!!(p.serve&&p.serve.phase!=='done');
+
+  // A = serve strike while tossing (not strafe left)
   let mx=0,mz=0;
-  if(keys['ArrowLeft']||keys['KeyA'])mx-=1;
+  if(keys['ArrowLeft']||(!tossActive&&keys['KeyA']))mx-=1;
   if(keys['ArrowRight']||keys['KeyD'])mx+=1;
   if(keys['ArrowUp']||keys['KeyW'])mz-=1;
   if(keys['ArrowDown']||keys['KeyS'])mz+=1;
-  // gamepad: analog stick adds fine control, d-pad acts like arrows
   mx+=padInput.mx; mz+=padInput.mz;
   const l=Math.max(1,Math.hypot(mx,mz));
   mx/=l; mz/=l;
 
-  // serve: any action button once the referee has whistled
-  const anyBtn=btnEdges.bump||btnEdges.set||btnEdges.atk||btnEdges.auto;
-  if((keys['Space']||anyBtn)&&canServe(match,SIDE_USA)){
-    keys['Space']=false;btnEdges.bump=btnEdges.set=btnEdges.atk=btnEdges.auto=false;
-    let tx=ball.x+mx*2.2, tz=wz(-SIDE_USA, 3.5+Math.random()*3);
-    ball.y=2.0;   // struck at full extension: clears the tape with margin
-    hitBall(ball.x,ball.z,tx,tz,8.0,false);
-    makeFloat(ball);
-    startRally(match,ball,p);
-    hideBanner();ball.aftertouch=0.6;setTouchHUD();
+  // --- serve sequence: Z/ZZ/ZZZ, C skyball, hold A to hit ---
+  serveStrike.pressed=false;serveStrike.released=false;
+  if(serving){
+    // Z taps (keyboard Z) or pad SET button — not Cross, so Cross/A can strike
+    const zTap=btnEdges.bump&&(keys['KeyZ']||keys['KeyJ']);
+    const zTapPad=btnEdges.set;   // Square by default
+    if((zTap||zTapPad)&&!tossActive){
+      tapServeSelect(serveSelect);
+      btnEdges.bump=false;btnEdges.set=false;
+      const preview=serveSelect.taps>=3?'JUMP SPIN':serveSelect.taps===2?'JUMP FLOAT':'FLOAT · STANDING';
+      showToast(preview+'…',900);
+      beep(400+serveSelect.taps*80,0.04,'square',0.06);
+    }
+    const committed=tickServeSelect(serveSelect,dt);
+    if(committed&&!tossActive)startServeType(p,committed);
+
+    // C / attack = skyball
+    if((btnEdges.atk||keys['KeyC']||keys['KeyL'])&&!tossActive){
+      btnEdges.atk=false;
+      startServeType(p,SERVE_TYPE.SKYBALL);
+    }
+
+    // A hold/release (keyboard A) or pad CROSS/bump held after toss
+    const strikeDown=!!(keysDown['KeyA']||(tossActive&&padInput.bumpHeld)||padInput.autoHeld);
+    serveStrike.pressed=strikeDown&&!serveStrike.prevDown;
+    serveStrike.released=!strikeDown&&serveStrike.prevDown;
+    serveStrike.down=strikeDown;
+    serveStrike.prevDown=strikeDown;
+    serveStrike.aimX=mx;serveStrike.aimZ=mz;
+
+    // consume rally buttons so they don't leak
+    btnEdges.bump=btnEdges.set=btnEdges.atk=btnEdges.auto=false;
+    keys['Space']=false;
+  }else{
+    clearServeSelect(serveSelect);
+    serveStrike.prevDown=false;
+  }
+
+  // during serve the server can still shuffle; partner AI holds formation
+  if(match.state==='serve'){
+    if(!tossActive)movePlayer(p, mx*PLAYER_SPEED*0.55, mz*PLAYER_SPEED*0.55, dt);
+    else if(p.air)movePlayer(p, mx*PLAYER_SPEED*0.2, mz*PLAYER_SPEED*0.2, dt);
+    return;
   }
 
   updateHumanControl(p,
@@ -611,13 +772,14 @@ function updateAI(dt,human){
     const nearest=myTeam.reduce((a,b)=>
       Math.hypot(a.x-lp.x,a.z-lp.z)<Math.hypot(b.x-lp.x,b.z-lp.z)?a:b);
 
-    if(ballComing&&nearest===p){
+    const serveLocked=!!(ball.serveFlight&&p.side===ball.lastSide);
+    if(ballComing&&nearest===p&&!serveLocked){
       tx=lp.x;tz=lp.z;
       if(!p.air&&!busy(p)&&ball.vy<0&&lp.t<0.4){
         const d=Math.hypot(lp.x-p.x,lp.z-p.z);
         if(d>PLAYER_SPEED*0.92*lp.t+0.7&&d<3.2)startDive(p);
       }
-    }else if(ball.live&&ball.lastSide===p.side&&ball.touches===1&&courtSideAtZ(lp.z, court())===p.side){
+    }else if(!serveLocked&&ball.live&&ball.lastSide===p.side&&ball.touches===1&&courtSideAtZ(lp.z, court())===p.side){
       tx=wx(clamp(lp.x - court().centerX, -2.4, 2.4));tz=wz(p.side, 1.5);
     }
     let dx=tx-p.x,dz=tz-p.z;
@@ -634,7 +796,7 @@ function updateAI(dt,human){
     }
     movePlayer(p,tvx,tvz,dt);
 
-    if(ball.live&&p.cool<=0&&!busy(p)&&ball.lastToucher!==p&&isOnCourtSide(ball.z, p.side, court())){
+    if(!serveLocked&&ball.live&&p.cool<=0&&!busy(p)&&ball.lastToucher!==p&&isOnCourtSide(ball.z, p.side, court())){
       const dist=Math.hypot(ball.x-p.x,ball.z-p.z);
       if(p.air){
         if(dist<1.35&&ball.y>1.5&&ball.y<p.jumpH+3.2&&ball.vy<0){
@@ -650,27 +812,37 @@ function updateAI(dt,human){
           p.faceA=faceAngle(p,ball.x,ball.z);
         }
       }
+    }else if(serveLocked&&p.windup>0){
+      p.windup=0;p.wKind=null;
     }
 
-    // AI serve: only after the whistle, and never sooner than 2s after it
-    if(canServe(match,SIDE_SWE)&&p===match.server&&aiReadyToServe(match)){
-      const t=pickOpenTarget(SIDE_SWE);
-      const jumpSrv=Math.random()<0.25;
-      if(jumpSrv){
-        startJump(p);
-        ball.y=2.4;
-        hitBall(ball.x,ball.z,t.x+rnd(0.8),t.z+rnd(0.8),6.0,true,1.0);
-        p.poseKind='spikeHit';p.poseT=0.3;   // serve swing follow-through
-      }else{
-        ball.y=2.0;
-        const dz2=wz(SIDE_USA, clamp(lz(t.z), 3.2, court().half-1.2));
-        hitBall(ball.x,ball.z,t.x+rnd(0.6),dz2+rnd(0.6),8.0,false);
-        makeFloat(ball);
+    // AI serve: toss → charge → strike (same 4 types as the human)
+    if(canServe(match,SIDE_SWE)&&p===match.server){
+      if(!p.serve&&aiReadyToServe(match)){
+        startServeType(p, pickAiServeType(), true);
       }
-      startRally(match,ball,p);
-      hideBanner();setTouchHUD();
     }
   });
+}
+
+/** After ball physics: resolve human/AI serve strike or a dropped toss. */
+function resolveServeStep(dt){
+  const p=match.server;
+  if(match.state!=='serve'||!p?.serve)return;
+  let ev=null;
+  if(p.side===SIDE_USA){
+    ev=stepServe(ball,p,court(),dt,{
+      strikeDown:serveStrike.down,
+      strikePressed:serveStrike.pressed,
+      strikeReleased:serveStrike.released,
+      aimX:serveStrike.aimX,
+      aimZ:serveStrike.aimZ,
+    });
+  }else{
+    ev=stepAiServe(ball,p,court(),dt);
+  }
+  if(ev==='struck')completeServeStrike(p);
+  else if(ev==='miss')failServeToss(p);
 }
 
 
@@ -696,7 +868,13 @@ function updateReady(){
 
 // ---------- jump physics ----------
 function updateJumps(dt){
-  stepJumps(players,dt).forEach(p=>sandPuff(p.x,p.z,4,0.8));   // touch-down puff
+  const { wear: sandWear, view: sandWearView }=sandWearFor(court());
+  stepJumps(players,dt).forEach(p=>{
+    sandPuff(p.x,p.z,4,0.8);   // touch-down puff
+    sandWear.stampEvent(p.x,p.z,'land');
+  });
+  players.forEach(p=>sandWear.stampPlayer(p,dt));
+  sandWearView.sync();
 }
 
 // ---------- ball physics ----------
@@ -711,6 +889,10 @@ function updateBall(dt){
   if(ev.landed){
     sandPuff(ball.x,ball.z,6,1.0);
     beep(90,0.1,'sawtooth',0.12);
+    if(match.state==='serve'&&match.server?.serve){
+      failServeToss(match.server);
+      return;
+    }
     if(match.state!=='rally'&&match.state!=='serve')return;
     const r=judgeLanding(ball,court());
     pointTo(r.side,r.msg);
@@ -719,10 +901,13 @@ function updateBall(dt){
 
 // ---------- render sync ----------
 function sync(){
-  playersView.sync();
+  playersView.sync(ball, court());
 
   ballView.sync(ball);
-  aimView.sync(players);
+  aimView.sync(players, ball, venue.active, humanPlayer());
+  const active=court();
+  gridView.sync(active);
+  if(active?.grid)players.forEach(p=>syncPlayerCell(p, active.grid));
 
   const h=humanPlayer();
   marker.position.set(h.x,0.13,h.z-1.0);
@@ -748,6 +933,7 @@ function loop(now){
     btnEdges.bump=btnEdges.bump||padInput.bumpPressed;
     btnEdges.set =btnEdges.set ||padInput.setPressed;
     btnEdges.atk =btnEdges.atk ||padInput.atkPressed;
+    btnEdges.auto=btnEdges.auto||padInput.autoPressed;
     if(match.state==='over'&&(btnEdges.bump||btnEdges.set||btnEdges.atk||btnEdges.auto)){
       btnEdges.bump=btnEdges.set=btnEdges.atk=btnEdges.auto=false;
       newMatch();
@@ -797,12 +983,15 @@ function loop(now){
     updateAI(dt,h);
     shots.stepActions(dt);
     updateJumps(dt);
-    updateBall(dt);
-    updateReady();
-    if(ball.live)recordTrail(ball);
-    if(match.state==='serve'&&match.server){
+    // ball stays in the server's hands until the toss starts
+    if(match.state==='serve'&&match.server&&!match.server.serve){
       holdBallForServe(match,ball);
+    }else{
+      updateBall(dt);
+      if(ball.live)recordTrail(ball);
     }
+    resolveServeStep(dt);
+    updateReady();
   }
   btnEdges.bump=btnEdges.set=btnEdges.atk=btnEdges.auto=false;   // edges are one frame only
   updatePuffs(Math.max(dt,0));

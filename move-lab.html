@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MOVE LAB — Sensible Beach Volley</title>
+<style>
+  html,body{margin:0;padding:0;background:#10102a;overflow:hidden;height:100%;}
+  #game{position:fixed;inset:0;}
+  canvas{image-rendering:pixelated;}
+  .ui{font-family:'Courier New',monospace;font-weight:bold;color:#fff;text-shadow:2px 2px 0 #000;user-select:none;}
+  #panel{
+    position:fixed;top:10px;left:10px;z-index:10;width:300px;
+    background:rgba(0,0,30,.78);border:2px solid #5ee0ff;padding:10px 12px;font-size:12px;letter-spacing:1px;
+  }
+  #panel h1{margin:0 0 6px;font-size:18px;color:#5ee0ff;letter-spacing:3px;}
+  #panel h2{margin:10px 0 4px;font-size:12px;color:#9fdcff;letter-spacing:2px;}
+  .row{margin:3px 0;color:#cfe8ff;font-weight:normal;}
+  .row b{color:#fff;}
+  .mode{display:block;padding:4px 6px;margin:3px 0;border:1px solid #444;cursor:pointer;color:#cfe8ff;}
+  .mode.on{border-color:#7bff6e;background:rgba(123,255,110,.1);color:#7bff6e;}
+  #hud{
+    position:fixed;top:12px;right:12px;z-index:10;text-align:right;
+    background:rgba(0,0,30,.7);border:2px solid #ffe14d;padding:8px 12px;font-size:14px;
+  }
+  #hud .cell{font-size:22px;color:#ffe14d;letter-spacing:2px;}
+  #hint{
+    position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:10;
+    background:rgba(0,0,30,.55);padding:4px 12px;font-size:12px;color:#cfe8ff;text-align:center;
+  }
+</style>
+</head>
+<body>
+<div id="game"></div>
+
+<div id="panel" class="ui">
+  <h1>MOVE LAB</h1>
+  <div class="row">Scenario neutro: griglia 1 m sul campo 8×8.</div>
+  <div class="row">Riquadro giallo = area di movimento.</div>
+
+  <h2>MODALITÀ</h2>
+  <div class="mode on" data-mode="cell">CELL STEP — frecce = cella vicina</div>
+  <div class="mode" data-mode="free">FREE — movimento continuo + highlight</div>
+
+  <h2>RIQUADRO</h2>
+  <div class="mode on" data-box="half">HALF — solo metà USA (8×8)</div>
+  <div class="mode" data-box="full">FULL — campo intero (8×16)</div>
+
+  <h2>TECNICHE (senza palla)</h2>
+  <div class="mode" data-act="bump"><b>Z</b> — BAGHER</div>
+  <div class="mode" data-act="set"><b>X</b> — PALLEGGIO</div>
+  <div class="mode" data-act="approach"><b>C</b> — RINCORSA + ATTACCO</div>
+  <div class="row">CELL: celle · FREE: avanti/diagonale (no lato/indietro)</div>
+  <div class="row"><b>C+V</b> — salto più alto (più mira)</div>
+
+  <h2>COMANDI</h2>
+  <div class="row">ARROWS / WASD muovi</div>
+  <div class="row">In aria: frecce = mira colpo</div>
+  <div class="row"><b>V</b> con <b>C</b> = salto alto</div>
+  <div class="row">SHIFT sprint (solo free)</div>
+  <div class="row">M / B cambia mode / box</div>
+  <div class="row"><button id="btnResetSand" type="button" style="margin-top:6px;cursor:pointer;font:inherit;color:#ffe14d;background:transparent;border:1px solid #ffe14d;padding:3px 8px;">RESET SABBIA</button></div>
+  <div class="row"><a href="sensible-beach-volley.html" style="color:#5ee0ff">← torna al match</a></div>
+</div>
+
+<div id="hud" class="ui">
+  <div class="cell" id="cellLabel">CELL —</div>
+  <div id="modeLabel">MODE CELL · BOX HALF</div>
+  <div id="gaitLabel">gait: idle</div>
+  <div id="actLabel" style="color:#7bff6e;margin-top:4px;">—</div>
+  <div id="wearLabel" style="color:#e8c777;margin-top:4px;font-size:12px;">SABBIA 0%</div>
+</div>
+<div id="hint" class="ui">FREE: C rincorsa diagonale · CELL: C a celle · C+V salto alto · aria = mira</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script type="module">
+import { SIDE_USA } from './js/logic/constants.js';
+import { createVenue } from './js/logic/venue.js';
+import {
+  createPlayers, movePlayer, gaitVelocity, stepJumps, startApproach, stepApproach,
+  faceAngle, PLAYER_SPEED, POSE_T, APPROACH,
+} from './js/logic/players.js';
+import { syncPlayerCell } from './js/logic/grid.js';
+import { stepCellMove, clampCellToHalf } from './js/logic/cellMove.js';
+import {
+  startCellApproach, stepCellApproach, stepAttackAim,
+  tryAttackSwing, clearAttackAimOnLand, defaultAttackAim, JUMP_SCALE,
+} from './js/logic/cellApproach.js';
+import { createSandWear } from './js/logic/sandWear.js';
+import { createVenueView } from './js/view/venueView.js';
+import { createPlayersView } from './js/view/playersView.js';
+import { createGridView } from './js/view/gridView.js';
+import { createSandWearView } from './js/view/sandWearView.js';
+import { makeTex, flatPlane } from './js/view/textures.js';
+
+// ============================================================
+// MOVE LAB — neutral cell-positioning sandbox
+// ============================================================
+
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+renderer.setPixelRatio(1);
+document.getElementById('game').appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1b2a5e);
+const VIEW_H = 20;
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
+cam.up.set(0, 0, -1);
+function resize() {
+  const w = innerWidth, h = innerHeight, aspect = w / h;
+  renderer.setSize(w, h);
+  cam.top = VIEW_H / 2; cam.bottom = -VIEW_H / 2;
+  cam.left = -VIEW_H / 2 * aspect; cam.right = VIEW_H / 2 * aspect;
+  cam.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+
+const venue = createVenue();
+const venueView = createVenueView(scene, cam, venue);
+const court = () => venue.active;
+const sandWear = createSandWear(court());
+const sandWearView = createSandWearView(scene, sandWear);
+
+const playersAll = createPlayers();
+const player = playersAll[0]; // USA-1
+player.side = SIDE_USA;
+player.cellTarget = null;
+// hide others off-court
+playersAll.slice(1).forEach(p => { p.x = 999; p.z = 999; });
+
+const playersView = createPlayersView(scene, [player]);
+const gridView = createGridView(scene);
+gridView.setVisible(true);
+
+// marker under player
+const markTex = makeTex(4, 4, (g) => {
+  g.fillStyle = '#5ee0ff'; g.fillRect(1, 0, 2, 4); g.fillRect(0, 1, 4, 2);
+});
+const marker = flatPlane(0.55, 0.55, markTex);
+marker.position.y = 0.13; scene.add(marker);
+
+// attack aim reticle (used once airborne — stick aims the spike, not the body)
+const atkAimTex = makeTex(16, 16, (g) => {
+  g.clearRect(0, 0, 16, 16);
+  g.strokeStyle = '#ffe14d'; g.lineWidth = 2;
+  g.beginPath(); g.arc(8, 8, 5.5, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = '#ffe14d';
+  g.fillRect(7, 0, 2, 4); g.fillRect(7, 12, 2, 4); g.fillRect(0, 7, 4, 2); g.fillRect(12, 7, 4, 2);
+});
+const atkAimMesh = flatPlane(1.15, 1.15, atkAimTex);
+atkAimMesh.position.y = 0.08; atkAimMesh.visible = false; scene.add(atkAimMesh);
+
+let mode = 'cell'; // 'cell' | 'free'
+let box = 'half';  // 'half' | 'full'
+
+const cellLabel = document.getElementById('cellLabel');
+const modeLabel = document.getElementById('modeLabel');
+const gaitLabel = document.getElementById('gaitLabel');
+const actLabel = document.getElementById('actLabel');
+const wearLabel = document.getElementById('wearLabel');
+document.getElementById('btnResetSand').addEventListener('click', () => {
+  sandWearView.reset();
+  wearLabel.textContent = 'SABBIA 0%';
+});
+
+let actFlashT = 0;
+function flashAct(name) {
+  actLabel.textContent = name;
+  actFlashT = 1.2;
+}
+
+/** Face / aim toward the opponent half (fake target for pose turn). */
+function faceOpp(p, depth = 3) {
+  const c = court();
+  p.turnX = p.x;
+  p.turnZ = c.localSideZ(-p.side, depth);
+  p.faceA = faceAngle(p, p.turnX, p.turnZ);
+}
+
+function canTech() {
+  return !player.air && !player.approach && !player.atkRun && !player.labTouch
+    && player.poseT <= 0 && player.diveT <= 0 && player.downT <= 0;
+}
+
+/** Prep → contact sequence so bagher/set are readable without a ball. */
+function startTouchSeq(kind, label) {
+  if (!canTech()) return;
+  player.cellTarget = null;
+  player.vx = 0; player.vz = 0; player.gait = 'idle';
+  faceOpp(player, kind === 'set' ? 1.4 : 2.5);
+  player.poseKind = kind;
+  player.poseT = 0;
+  // fake aim unlocks prep arms in playersView (bumpLow / setPrep)
+  player.aim = {
+    mode: kind, side: -player.side,
+    x: player.turnX, z: player.turnZ,
+    t: 0, charge: 0.55, holding: false,
+    clean: true, hooked: true, ix: player.x, iz: player.z,
+  };
+  player.labTouch = {
+    kind,
+    prep: kind === 'set' ? 0.38 : 0.32,
+    hit: POSE_T[kind],
+  };
+  flashAct(label);
+}
+
+function playBump() { startTouchSeq('bump', 'BAGHER'); }
+function playSet() { startTouchSeq('set', 'PALLEGGIO'); }
+
+function playApproach() {
+  if (!canTech()) return;
+  const { mx, mz } = stick();
+  const highJump = !!(keys.KeyV);
+  player.labTouch = null;
+  player.aim = null;
+  player.cellTarget = null;
+
+  if (mode === 'cell') {
+    if (!startCellApproach(player, court().grid, mx, mz, box, highJump)) return;
+    flashAct(highJump ? 'CELLE · SALTO ALTO (V)' : 'CELLE · HOOK');
+    return;
+  }
+
+  // FREE: 3-step forward/diagonal run-up (never side-only or back)
+  const c = court();
+  const along = -mz * player.side; // >0 toward net
+  const depthNow = Math.abs(player.z - c.centerZ);
+  const depthTgt = Math.max(0.9, depthNow - (along > 0.2 ? 2.4 : 2.0));
+  const target = {
+    x: player.x + (Math.abs(mx) > 0.2 && along > -0.15 ? mx * 2.0 : 0),
+    z: c.localSideZ(player.side, depthTgt),
+  };
+  startApproach(player, target, { mx, mz });
+  player.swingQueued = true;
+  player.attackAim = null;
+  player.freeJumpScale = highJump ? JUMP_SCALE.high : JUMP_SCALE.normal;
+  flashAct(highJump ? 'DIAG · SALTO ALTO (V)' : 'RINCORSA DIAGONALE');
+}
+
+function setMode(m) {
+  mode = m;
+  player.cellTarget = null;
+  document.querySelectorAll('[data-mode]').forEach(el => {
+    el.classList.toggle('on', el.dataset.mode === mode);
+  });
+  refreshHudMeta();
+}
+function setBox(b) {
+  box = b;
+  player.cellTarget = null;
+  if (box === 'half') {
+    const g = court().grid;
+    const cur = g.worldToCell(player.x, player.z);
+    const clamped = clampCellToHalf(cur.col, cur.row, player.side, g);
+    const ww = g.cellToWorld(clamped.col, clamped.row);
+    player.x = ww.x; player.z = ww.z; player.vx = 0; player.vz = 0;
+  }
+  document.querySelectorAll('[data-box]').forEach(el => {
+    el.classList.toggle('on', el.dataset.box === box);
+  });
+  refreshHudMeta();
+}
+function refreshHudMeta() {
+  modeLabel.textContent = `MODE ${mode.toUpperCase()} · BOX ${box.toUpperCase()}`;
+}
+
+document.querySelectorAll('[data-mode]').forEach(el => {
+  el.addEventListener('click', () => setMode(el.dataset.mode));
+});
+document.querySelectorAll('[data-box]').forEach(el => {
+  el.addEventListener('click', () => setBox(el.dataset.box));
+});
+document.querySelectorAll('[data-act]').forEach(el => {
+  el.addEventListener('click', () => {
+    const a = el.dataset.act;
+    if (a === 'bump') playBump();
+    else if (a === 'set') playSet();
+    else if (a === 'approach') playApproach();
+  });
+});
+
+// start centered on USA half
+{
+  const g = court().grid;
+  const w = g.halfCellToWorld(SIDE_USA, 3, 3);
+  player.x = w.x; player.z = w.z;
+  player.home = { x: w.x, z: w.z };
+}
+
+const keys = {};
+addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  if (!e.repeat && e.code === 'KeyM') setMode(mode === 'cell' ? 'free' : 'cell');
+  if (!e.repeat && e.code === 'KeyB') setBox(box === 'half' ? 'full' : 'half');
+  if (!e.repeat && (e.code === 'KeyZ' || e.code === 'KeyJ')) playBump();
+  if (!e.repeat && (e.code === 'KeyX' || e.code === 'KeyK')) playSet();
+  if (!e.repeat && (e.code === 'KeyC' || e.code === 'KeyL')) playApproach();
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+
+function stick() {
+  let mx = 0, mz = 0;
+  if (keys.ArrowLeft || keys.KeyA) mx -= 1;
+  if (keys.ArrowRight || keys.KeyD) mx += 1;
+  if (keys.ArrowUp || keys.KeyW) mz -= 1;
+  if (keys.ArrowDown || keys.KeyS) mz += 1;
+  const mag = Math.hypot(mx, mz);
+  if (mag > 1) { mx /= mag; mz /= mag; }
+  return { mx, mz, sprint: !!(keys.ShiftLeft || keys.ShiftRight) };
+}
+
+let last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  const c = court();
+  const g = c.grid;
+  const { mx, mz, sprint } = stick();
+
+  if (player.poseT > 0) player.poseT = Math.max(0, player.poseT - dt);
+  if (actFlashT > 0) actFlashT -= dt;
+
+  // lab touch: hold prep (bumpLow / setPrep via aim) then long contact pose
+  if (player.labTouch) {
+    const seq = player.labTouch;
+    if (seq.prep > 0) {
+      seq.prep -= dt;
+      if (player.aim) player.aim.t += dt;
+      if (seq.prep <= 0) {
+        player.aim = null;
+        player.poseKind = seq.kind;
+        player.poseT = seq.hit;
+      }
+    } else if (player.poseT <= 0) {
+      player.labTouch = null;
+      player.aim = null;
+    }
+  }
+
+  if (player.atkRun) {
+    // CELL mode run-up
+    if (keys.KeyV) {
+      player.atkRun.highJump = true;
+      player.atkRun.jumpScale = JUMP_SCALE.high;
+    }
+    const ev = stepCellApproach(player, g, c, dt, movePlayer);
+    if (ev === 'hooked') flashAct('HOOK · CORSA');
+    else if (ev === 'jump') {
+      flashAct(player.jumpV > APPROACH.jumpV * 1.1 ? 'ARIA ALTA · MIRA' : 'ARIA · MIRA COLPO');
+    }
+  } else if (player.approach) {
+    // FREE mode: diagonal 3-step, stick bends the path
+    if (keys.KeyV) player.freeJumpScale = JUMP_SCALE.high;
+    const ev = stepApproach(player, dt, c, mx, mz);
+    if (ev === 'jump') {
+      const scale = player.freeJumpScale || JUMP_SCALE.normal;
+      player.jumpV = APPROACH.jumpV * scale;
+      // freeze body: FREE approach still had carry — kill it, lock footprint
+      player.vx = 0; player.vz = 0;
+      player.airLockX = player.x;
+      player.airLockZ = player.z;
+      player.attackAim = defaultAttackAim(player, c);
+      player.faceA = faceAngle(player, player.attackAim.x, player.attackAim.z);
+      player.turnX = player.attackAim.x;
+      player.turnZ = player.attackAim.z;
+      flashAct(scale > 1.1 ? 'ARIA ALTA · MIRA' : 'ARIA · MIRA COLPO');
+    }
+  } else if (player.air) {
+    // stick unhooked from body → aims attack target only
+    stepAttackAim(player, c, mx, mz, dt, movePlayer);
+    if (tryAttackSwing(player)) flashAct('ATTACCO');
+  } else if (player.labTouch || player.poseT > 0) {
+    // planted during prep / bagher / palleggio / follow-through
+    player.gait = 'idle';
+    movePlayer(player, 0, 0, dt, c);
+  } else if (mode === 'cell') {
+    stepCellMove(player, g, mx, mz, dt, movePlayer, c, box);
+  } else {
+    player.cellTarget = null;
+    const v = gaitVelocity(player, mx, mz, sprint, dt);
+    movePlayer(player, v.vx, v.vz, dt, c);
+    if (box === 'half') {
+      const minZ = player.side > 0 ? c.centerZ + 0.05 : c.centerZ - c.half + 0.05;
+      const maxZ = player.side > 0 ? c.centerZ + c.half - 0.05 : c.centerZ - 0.05;
+      if (player.z < minZ) { player.z = minZ; if (player.vz < 0) player.vz = 0; }
+      if (player.z > maxZ) { player.z = maxZ; if (player.vz > 0) player.vz = 0; }
+    }
+  }
+
+  const landed = stepJumps([player], dt);
+  if (landed.length) {
+    landed.forEach((p) => sandWear.stampEvent(p.x, p.z, 'land'));
+  }
+  // traffic wears the sand (run, shuffle, rincorsa…)
+  sandWear.stampPlayer(player, dt);
+  clearAttackAimOnLand(player);
+  syncPlayerCell(player, g);
+  sandWearView.sync();
+  wearLabel.textContent = `SABBIA ${(sandWear.average() * 100).toFixed(0)}%`;
+
+  // highlights: current cell, takeoff/target cell during rincorsa
+  const hlTgt = player.atkRun?.takeoff || player.cellTarget;
+  gridView.sync(c);
+  gridView.highlight(player.atkRun?.hook || player.cell, hlTgt, { mode: box, side: player.side });
+  playersView.sync({ live: false, x: player.x, z: player.z, y: 0, lastSide: SIDE_USA }, c, dt);
+  marker.position.set(player.x, 0.13, player.z - 0.9);
+
+  if (player.attackAim && player.air) {
+    atkAimMesh.visible = true;
+    atkAimMesh.position.set(player.attackAim.x, 0.08, player.attackAim.z);
+    const pulse = 1 + Math.sin(now * 0.012) * 0.08;
+    atkAimMesh.scale.set(pulse, pulse, 1);
+  } else {
+    atkAimMesh.visible = false;
+  }
+
+  const cell = player.cell;
+  let cellTxt = cell ? `CELL ${cell.col},${cell.row}` : 'CELL —';
+  if (player.atkRun) {
+    cellTxt += ` · ${player.atkRun.phase.toUpperCase()} → ${player.atkRun.takeoff.col},${player.atkRun.takeoff.row}`;
+  } else if (player.attackAim && player.air) {
+    cellTxt += ' · AIM COLPO';
+  } else if (player.cellTarget) {
+    cellTxt += ` → ${player.cellTarget.col},${player.cellTarget.row}`;
+  }
+  cellLabel.textContent = cellTxt;
+  const busy = player.atkRun ? `rincorsa:${player.atkRun.phase}`
+    : player.approach ? 'rincorsa:diag'
+    : player.air ? (player.attackAim ? 'aria+aim' : 'air')
+    : player.poseKind && player.poseT > 0 ? player.poseKind
+    : player.gait;
+  gaitLabel.textContent = `pose: ${busy}`;
+  if (actFlashT <= 0 && !player.atkRun && !player.approach && !player.air && player.poseT <= 0) {
+    actLabel.textContent = '—';
+  }
+
+  venueView.officials.update({ signal: false, authT: 0, servingSide: SIDE_USA, ballZ: player.z });
+  renderer.render(scene, cam);
+}
+resize();
+requestAnimationFrame(frame);
+
+// surface fatal errors on screen (black canvas = usually a thrown frame)
+addEventListener('error', (e) => {
+  const el = document.getElementById('hint');
+  if (el) el.textContent = 'ERR: ' + (e.message || e.error || e);
+});
+addEventListener('unhandledrejection', (e) => {
+  const el = document.getElementById('hint');
+  if (el) el.textContent = 'ERR: ' + (e.reason?.message || e.reason || e);
+});
+</script>
+</body>
+</html>

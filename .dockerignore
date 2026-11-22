@@ -1,0 +1,13 @@
+# the image only needs the two pages, js/ and docker/nginx.conf
+.git
+.gitignore
+.dockerignore
+.vscode
+.claude
+node_modules
+Dockerfile
+compose.yaml
+README.md
+*.log
+.DS_Store
+Thumbs.db

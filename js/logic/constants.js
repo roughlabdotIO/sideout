@@ -3,11 +3,17 @@
 // Pure data: no Three.js, no DOM. Visual tuning lives in js/view/.
 // ============================================================
 
-/** Court dimensions and net height (world units). */
+/** Court dimensions and net height (world units = meters). Beach: 8×8 m per half. */
 export const COURT_W = 8;
 export const COURT_L = 16;
 export const HALF = COURT_L / 2;
 export const NET_H = 2.2;
+
+/**
+ * Positioning grid cell size (meters).
+ * 1 m → 8×8 cells per half, 8×16 on the full court.
+ */
+export const GRID_CELL = 1;
 
 /** Playable court margin used by boundary checks. */
 export const COURT_MARGIN = 0.15;

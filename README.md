@@ -18,7 +18,21 @@ Poi apri `http://localhost:8000/sensible-beach-volley.html` (con `npx serve` usa
 
 Per provare i colpi uno per uno c'è il **laboratorio colpi**: `http://localhost:8000/shot-lab.html` (un giocatore, un lanciatore nella metà avversaria, lista dei colpi provati, modalità AI).
 
+Per vedere tutte le animazioni del giocatore c'è la **galleria animazioni**: `http://localhost:8000/anim-lab.html` (ogni animazione in loop, vista di schiena e di fronte, con rallentatore, pausa, avanzamento a fotogrammi e play di una sola animazione alla volta).
+
 Serve la connessione a internet: Three.js viene caricato da CDN (cdnjs).
+
+### Con Docker
+
+Il progetto è un sito statico: l'immagine contiene nginx e i file così come sono, senza passaggi di build.
+
+```bash
+docker compose up --build -d      # avvia su http://localhost:8080
+PORT=9000 docker compose up -d    # per usare un'altra porta
+docker compose down               # ferma
+```
+
+Il gioco è la pagina iniziale (`http://localhost:8080/`), il laboratorio colpi è su `/shot-lab.html`. Il container gira con utente non root, file system in sola lettura e un controllo di salute su `/healthz`. Anche nel container Three.js arriva dal CDN, quindi il browser deve avere accesso a internet.
 
 ## Comandi
 
@@ -35,7 +49,7 @@ Serve la connessione a internet: Three.js viene caricato da CDN (cdnjs).
 | `P` | Configurazione gamepad (con pad collegato) |
 | `Invio` | Nuova partita a fine match |
 
-Supportato il gamepad tipo PlayStation (Gamepad API), con configurazione dei tasti; i pulsanti bagher e alzata tenuti premuti caricano l'altezza come da tastiera.
+Supportato il gamepad tipo PlayStation (Gamepad API). Con `P` (o OPTIONS sul pad) si apre la **mappatura**: un pulsante a scelta per bagher, alzata, attacco, tasto intelligente/servizio e sprint, più la zona morta dello stick. La mappatura viene salvata nel browser e ritrovata alla riapertura; SHARE nel riepilogo ripristina i valori predefiniti. Il movimento resta su stick sinistro / croce direzionale. I pulsanti bagher, alzata e tasto intelligente tenuti premuti caricano l'altezza come da tastiera.
 
 ## Cosa c'è
 
@@ -52,6 +66,7 @@ Supportato il gamepad tipo PlayStation (Gamepad API), con configurazione dei tas
 ```
 sensible-beach-volley.html   pagina + servizio, movimento AI, lettura tasti/gamepad, HUD, audio
 shot-lab.html                laboratorio colpi: un giocatore, lanciatore, tutti i colpi
+anim-lab.html                galleria animazioni: tutte le animazioni del giocatore in loop
 js/
   logic/                     simulazione pura: niente Three.js, niente DOM
     constants.js             misure del campo, zona libera, squadre, regole per tipo di campo

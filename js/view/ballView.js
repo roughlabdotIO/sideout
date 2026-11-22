@@ -1,5 +1,5 @@
 import { makeTex, flatPlane, getShadowTex } from './textures.js';
-import { landingPoint } from '../logic/ball.js';
+import { landingPoint, HARD_BALL_SPEED } from '../logic/ball.js';
 
 let ballTex = null;
 
@@ -67,7 +67,7 @@ export function createBallView(scene) {
       // landing ring: color signals the kind of bump you'll need
       if (ball.live) {
         const lp = landingPoint(ball);
-        const hot = Math.hypot(ball.vx, ball.vz) > 8;
+        const hot = Math.hypot(ball.vx, ball.vz) > HARD_BALL_SPEED;
         landMark.material.map = hot ? landTexHot : landTexSoft;
         landMark.visible = true;
         landMark.position.set(lp.x, 0.055, lp.z);
@@ -81,7 +81,7 @@ export function createBallView(scene) {
       const hspNow = Math.hypot(ball.vx, ball.vz);
       trail.forEach((m, i) => {
         const hrec = ball.hist[(i + 1) * 3];
-        const show = ball.live && hspNow > 9 && hrec;
+        const show = ball.live && hspNow > HARD_BALL_SPEED && hrec;
         m.visible = !!show;
         if (show) {
           m.position.set(hrec.x, 0.11, hrec.z - hrec.y * 0.12);

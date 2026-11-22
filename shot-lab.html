@@ -221,7 +221,7 @@ const FEEDS = [
   { key: '1', name: 'Palla morbida (1° tocco)', hint: 'Z bagher controllato · X alzata · Spazio auto',
     from: () => ({ x: wx(rnd(1.5)), z: wz(-1, 2.0), y: 1.4 }), to: () => ({ x: player.x + rnd(0.4), z: player.z + rnd(0.3) }), vy: 13, touches: 0, side: -1 },
   { key: '2', name: 'Palla forte (attacco avversario)', hint: 'Z/Spazio difesa · X palleggio su palla forte',
-    from: () => ({ x: wx(rnd(1.0)), z: wz(-1, 2.5), y: 3.6 }), to: () => ({ x: player.x + rnd(0.3), z: player.z + 0.2 }), vy: 1.7, hard: true, touches: 0, side: -1 },
+    from: () => ({ x: wx(rnd(1.0)), z: wz(-1, 2.5), y: 3.6 }), to: () => ({ x: player.x + rnd(0.3), z: player.z + 0.2 }), vy: 3.0, hard: true, touches: 0, side: -1 },
   { key: '3', name: 'Palla che scende bassa', hint: 'aspetta che scenda sotto le ginocchia: X alzata in bagher · Z ricezione',
     from: () => ({ x: wx(rnd(1.5)), z: wz(-1, 2.5), y: 1.4 }), to: () => ({ x: player.x + rnd(0.3), z: player.z + 0.4 }), vy: 14, touches: 0, side: -1 },
   { key: '4', name: 'Palla lontana', hint: 'doppia pressione di Z vicino al cerchio di caduta → tuffo',
@@ -393,9 +393,9 @@ function loop(now) {
   edges.bump = edges.set = edges.atk = edges.auto = false;
 
   updatePuffs(Math.max(dt, 0));
-  playersView.sync();
+  playersView.sync(ball, court());
   ballView.sync(ball);
-  aimView.sync([player]);
+  aimView.sync([player], ball, court(), player);
   venueView.officials.update({ signal: false, authT: 0, servingSide: SIDE_USA, ballZ: ball.z });
   renderer.render(scene, cam);
 }

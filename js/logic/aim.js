@@ -1,13 +1,13 @@
-import { HIT_RADIUS, REACH_GROUND, WINDUP, faceAngle } from './players.js';
+import { HIT_RADIUS, REACH_GROUND, WINDUP, PLAYER_SPEED, faceAngle } from './players.js';
 import { isOnCourtSide, courtSideAtZ } from './court.js';
 import { landingPoint, BALL_G } from './ball.js';
 
 // ============================================================
-// AIM — "plant and aim" ground touches for the human player.
-// Pressing an action button while the ball is coming plants the
-// player and shows an aim cursor; the arrows then move only the
-// cursor, and the touch fires on its own when the ball comes into
-// reach, toward the cursor (js/logic/shots.js adds the error).
+// AIM — radar hook + natural run to intercept.
+// Pressing an action near the clean zone "hooks" the landing radar:
+// the body runs to the intercept point while the stick aims the
+// return cursor. Outside the zone the touch is still possible but
+// dirty (low quality). Dive on double-tap is unchanged.
 // ============================================================
 
 /** Cursor speed while an arrow is held (world units / s). */
@@ -24,10 +24,13 @@ const LIFT_MIN = 0.8, LIFT_MAX = 1.35;
 export function liftFor(charge) {
   return charge === undefined ? 1 : LIFT_MIN + (LIFT_MAX - LIFT_MIN) * charge;
 }
+
 /** Give up aiming after this long without a contact (s). */
-export const AIM_TIMEOUT = 3;
-/** The touch fires once the ball is in reach and at or below this height. */
-const CONTACT_Y = { bump: 1.6, set: REACH_GROUND, auto: REACH_GROUND };
+export const AIM_TIMEOUT = 3.5;
+/** Radius of the clean-hook zone around the intercept (world units). */
+export const CLEAN_ZONE = 2.35;
+/** How close to the moving intercept counts as "arrived" for planting. */
+const ARRIVE_DIST = 0.45;
 /** Ball this close to the body = clean touch, fire right away. */
 const SWEET_SPOT = 0.45;
 /** Lowest playable ball height. */
@@ -35,6 +38,9 @@ const LOW_LIMIT = 0.25;
 /** Cursor margin inside the lines and from the net. */
 const AIM_MARGIN = 0.3;
 const AIM_NET_GAP = 0.6;
+
+/** Contact height by technical button. */
+export const CONTACT_Y = { bump: 1.6, set: REACH_GROUND, auto: REACH_GROUND };
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -59,12 +65,41 @@ function clampAim(aim, court) {
 }
 
 /**
- * Plant `p` and open the aim cursor at the natural target for this touch:
- * reception → toward the setter's zone, second touch → set zone at the net,
- * third touch → middle of the opponent half.
- * @param {'bump'|'set'|'auto'} mode
+ * Where the ball will be when it descends through contact height for `mode`.
+ * Falls back to the sand landing point if that height is never reached.
+ * @returns {{ x:number, z:number, y:number, t:number }}
  */
-export function startAim(p, ball, court, mode) {
+export function interceptPoint(ball, mode = 'auto') {
+  if (!ball.live) return { x: ball.x, z: ball.z, y: ball.y, t: 0 };
+  const hitY = CONTACT_Y[mode] ?? REACH_GROUND;
+  let best = null;
+  for (let t = 0; t < 4; t += 0.02) {
+    const y = ball.y + ball.vy * t - 0.5 * BALL_G * t * t;
+    const vy = ball.vy - BALL_G * t;
+    if (vy < 0 && y <= hitY && y > LOW_LIMIT) {
+      best = {
+        x: ball.x + ball.vx * t,
+        z: ball.z + ball.vz * t,
+        y,
+        t,
+      };
+      break;
+    }
+  }
+  if (best) return best;
+  const lp = landingPoint(ball);
+  return { x: lp.x, z: lp.z, y: 0, t: lp.t };
+}
+
+/** True when `p` stands inside the clean hook zone for this ball/mode. */
+export function inCleanZone(p, ball, mode = 'auto') {
+  if (!ball.live) return false;
+  const ip = interceptPoint(ball, mode);
+  return Math.hypot(ip.x - p.x, ip.z - p.z) <= CLEAN_ZONE;
+}
+
+/** Default return-aim spot for this touch count. */
+function defaultAimTarget(p, ball, court, mode) {
   const n = teamTouches(p, ball);
   const over = n >= 2;
   const side = over ? -p.side : p.side;
@@ -72,8 +107,34 @@ export function startAim(p, ball, court, mode) {
   if (over) { x = court.centerX; depth = court.half * 0.55; }
   else if (n === 1) { x = p.x; depth = 1.25; }
   else { x = court.centerX + (p.x - court.centerX) * 0.3; depth = 1.8; }
-  // charge: grows while the button stays held, freezes once released
-  p.aim = { mode, side, x, z: court.localSideZ(side, depth), t: 0, charge: 0, holding: true };
+  return { side, x, z: court.localSideZ(side, depth) };
+}
+
+/**
+ * Hook the radar (clean) or commit a dirty attempt.
+ * Sets `p.aim` with intercept tracking; body run is driven by aimMoveVelocity.
+ * @param {'bump'|'set'|'auto'} mode
+ * @param {boolean} clean inside the clean zone at press time
+ */
+export function startAim(p, ball, court, mode, clean = true) {
+  const tgt = defaultAimTarget(p, ball, court, mode);
+  const ip = interceptPoint(ball, mode);
+  p.aim = {
+    mode,
+    side: tgt.side,
+    x: tgt.x,
+    z: tgt.z,
+    t: 0,
+    charge: 0,
+    holding: true,
+    /** Clean hook → full aim unlock; dirty → weak contact. */
+    clean: !!clean,
+    hooked: !!clean,
+    /** Live intercept the body runs toward (updated each frame). */
+    ix: ip.x,
+    iz: ip.z,
+    arrived: Math.hypot(ip.x - p.x, ip.z - p.z) <= ARRIVE_DIST,
+  };
   clampAim(p.aim, court);
 }
 
@@ -96,11 +157,11 @@ export function tickTap(p, dt) {
 
 /**
  * Action button pressed on the sand.
- * - first press: plant and open the aim cursor;
- * - second press within DOUBLE_TAP, ball falling within DIVE_RANGE: dive;
- * - a later press while aiming: cancel the aim.
+ * - clean zone: hook radar, unlock aim, run to intercept;
+ * - outside: dirty commit (still aims, but contact is punished);
+ * - double tap in dive range: dive;
+ * - second press while aiming: cancel.
  * @returns {'aim' | 'dive' | 'cancel' | 'none'}
- *   none: no ball to play.
  */
 export function pressAction(p, ball, court, mode) {
   const doubleTap = p.tapT > 0;
@@ -111,7 +172,8 @@ export function pressAction(p, ball, court, mode) {
   }
   if (p.aim) { p.aim = null; return 'cancel'; }
   if (!ballComingTo(p, ball, court)) return 'none';
-  startAim(p, ball, court, mode);
+  const clean = inCleanZone(p, ball, mode);
+  startAim(p, ball, court, mode, clean);
   return 'aim';
 }
 
@@ -141,13 +203,37 @@ export function attackPoint(p, ball, court) {
 }
 
 /**
- * One frame of aiming: move the cursor with the stick, charge the height
- * while the action button is held, and fire the touch when the ball comes
- * into reach.
+ * Body velocity while hooked: run toward the live intercept; stop when close.
+ * Stick does NOT steer the body (it aims the cursor in stepAim).
+ * @returns {{ vx:number, vz:number, arrived:boolean }}
+ */
+export function aimMoveVelocity(p, ball) {
+  const a = p.aim;
+  if (!a) return { vx: 0, vz: 0, arrived: true };
+  const ip = interceptPoint(ball, a.mode);
+  a.ix = ip.x; a.iz = ip.z;
+  const dx = ip.x - p.x, dz = ip.z - p.z;
+  const d = Math.hypot(dx, dz);
+  if (d <= ARRIVE_DIST) {
+    a.arrived = true;
+    p.gait = 'idle';
+    return { vx: 0, vz: 0, arrived: true };
+  }
+  a.arrived = false;
+  // ease in: full speed far away, slow near the spot (natural plant)
+  const speed = PLAYER_SPEED * Math.min(1, d / 1.4);
+  const along = -dz * p.side;
+  if (Math.abs(dx) > Math.abs(along) * 1.15) p.gait = 'shuffle';
+  else if (along >= 0) p.gait = 'run';
+  else p.gait = 'backpedal';
+  return { vx: dx / d * speed, vz: dz / d * speed, arrived: false };
+}
+
+/**
+ * One frame of aiming: stick moves only the return cursor; contact when
+ * the ball reaches the player. Dirty aims keep the cursor but mark wAim.
  * @param {boolean} held the button that opened the aim is still down
  * @returns {'contact' | 'cancel' | null}
- *   contact: the wind-up toward the cursor has started (p.wAim set);
- *   cancel: the ball can't be played any more.
  */
 export function stepAim(p, ball, court, mx, mz, dt, held = false) {
   const a = p.aim;
@@ -155,30 +241,35 @@ export function stepAim(p, ball, court, mx, mz, dt, held = false) {
   a.t += dt;
   if (!held) a.holding = false;
   if (a.holding) a.charge = Math.min(1, a.charge + dt / CHARGE_TIME);
+
+  // stick = return aim only (body is steered by aimMoveVelocity)
   a.x += mx * AIM_SPEED * dt;
   a.z += mz * AIM_SPEED * dt;
   clampAim(a, court);
+
   if (a.t > AIM_TIMEOUT || !ballComingTo(p, ball, court)) { p.aim = null; return 'cancel'; }
   p.faceA = faceAngle(p, ball.x, ball.z);
 
   const dist = Math.hypot(ball.x - p.x, ball.z - p.z);
-  // where the ball will be when the wind-up resolves: fire at the closest
-  // approach (clean touch), not the moment it enters reach (edge of the arms)
   const bx = ball.x + ball.vx * WINDUP, bz = ball.z + ball.vz * WINDUP;
   const by = ball.y + ball.vy * WINDUP - 0.5 * BALL_G * WINDUP * WINDUP;
   const dPred = Math.hypot(bx - p.x, bz - p.z);
   const descending = ball.vy < 0 || ball.y < 1.0;
-  const inReach = dPred < HIT_RADIUS && by <= CONTACT_Y[a.mode] && by > LOW_LIMIT &&
+  const hitY = CONTACT_Y[a.mode] ?? REACH_GROUND;
+  const inReach = dPred < HIT_RADIUS && by <= hitY && by > LOW_LIMIT &&
     descending && isOnCourtSide(ball.z, p.side, court);
   const best = dPred < SWEET_SPOT || dPred >= (a.lastPred ?? Infinity) || by < LOW_LIMIT + 0.35;
   a.lastPred = dPred;
   if (inReach && best) {
     p.windup = WINDUP; p.wKind = 'human'; p.wMode = a.mode;
-    p.wAim = { x: a.x, z: a.z, charge: a.charge }; p.wmx = 0; p.wmz = 0;
+    p.wAim = {
+      x: a.x, z: a.z, charge: a.charge,
+      clean: a.clean, dirty: !a.clean,
+    };
+    p.wmx = 0; p.wmz = 0;
     p.aim = null;
     return 'contact';
   }
-  // ball dropping past, out of reach: give up so the player can move again
   if (ball.y < 1.0 && dist > HIT_RADIUS * 1.6) {
     const lp = landingPoint(ball);
     if (Math.hypot(lp.x - p.x, lp.z - p.z) > HIT_RADIUS * 1.6) { p.aim = null; return 'cancel'; }

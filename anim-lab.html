@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sensible Beach Volley — Galleria animazioni</title>
+<style>
+  html,body{margin:0;padding:0;background:#10102a;color:#fff;}
+  body{font-family:'Courier New',monospace;font-weight:bold;letter-spacing:1px;}
+  header{position:sticky;top:0;z-index:5;background:rgba(0,0,30,.94);border-bottom:2px solid #ffe14d;padding:10px 14px;}
+  h1{margin:0 0 8px;font-size:18px;color:#ffe14d;letter-spacing:3px;}
+  h1 small{font-size:11px;color:#9fdcff;letter-spacing:1px;font-weight:normal;margin-left:10px;}
+  .bar{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:12px;}
+  .group{display:flex;flex-wrap:wrap;gap:4px;align-items:center;}
+  .group > span{color:#9fdcff;margin-right:4px;}
+  button{font:inherit;font-size:12px;color:#cfe8ff;background:#1a1a44;border:2px solid #3a3f7a;padding:4px 9px;cursor:pointer;}
+  button:hover{border-color:#7f86d6;}
+  button.on{color:#10102a;background:#7bff6e;border-color:#7bff6e;}
+  button:focus-visible{outline:2px solid #ffe14d;outline-offset:1px;}
+  #wrap{padding:14px;}
+  #stage{position:relative;margin:0 auto;}
+  #stage canvas{position:absolute;left:0;top:0;image-rendering:pixelated;}
+  #cells{position:absolute;left:0;top:0;display:grid;}
+  .cell{box-sizing:border-box;border:1px solid rgba(16,16,42,.55);position:relative;}
+  .cell .name{position:absolute;left:0;right:0;top:0;padding:4px 6px;font-size:12px;color:#10102a;background:rgba(255,225,77,.92);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .cell .cat{position:absolute;right:4px;top:26px;font-size:9px;color:#fff;background:rgba(16,16,42,.7);padding:1px 4px;}
+  .cell .beat{position:absolute;left:0;right:0;bottom:28px;padding:3px 6px;font-size:11px;color:#fff;background:rgba(16,16,42,.72);
+    font-weight:normal;min-height:14px;}
+  .cell .play{position:absolute;left:0;right:0;bottom:0;height:28px;width:100%;border-width:2px 0 0;}
+  .cell.stopped .name{background:rgba(190,190,205,.9);}
+  .cell .who{position:absolute;bottom:50px;font-size:9px;color:#10102a;font-weight:normal;opacity:.75;width:50%;text-align:center;}
+  .cell .who.l{left:0;} .cell .who.r{right:0;}
+  footer{padding:0 14px 18px;font-size:11px;color:#9fdcff;font-weight:normal;line-height:1.5;}
+  footer a{color:#ffe14d;}
+</style>
+</head>
+<body>
+<header>
+  <h1>GALLERIA ANIMAZIONI <small>tutte le animazioni del giocatore, disegnate dallo stesso codice del gioco</small></h1>
+  <div class="bar">
+    <div class="group" id="cats"><span>MOSTRA</span></div>
+    <div class="group" id="speeds"><span>VELOCITÀ</span></div>
+    <div class="group">
+      <button id="all" title="Rimette in play tutte le animazioni insieme">▶ TUTTE</button>
+      <button id="pause">PAUSA</button>
+      <button id="step" title="Avanza di un fotogramma (1/60 s)">+1 FOTOGRAMMA</button>
+    </div>
+    <div class="group" id="zooms"><span>ZOOM</span></div>
+  </div>
+</header>
+<div id="wrap"><div id="stage"><canvas id="c"></canvas><div id="cells"></div></div></div>
+<footer>
+  In ogni riquadro: a sinistra il giocatore visto di schiena (USA, il nostro), a destra visto di fronte (Svezia).
+  La striscia in basso dice in quale momento del gesto ci si trova.
+  <b>▶ PLAY</b> sotto un riquadro fa partire solo quell'animazione e ferma le altre; <b>▶ TUTTE</b> le rimette in play insieme.
+  Tasti: <b>Spazio</b> pausa · <b>→</b> un fotogramma avanti · <b>1–4</b> velocità.
+  &nbsp;·&nbsp; <a href="sensible-beach-volley.html">Gioco</a> · <a href="shot-lab.html">Laboratorio colpi</a>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script type="module">
+import { APPROACH, JUMP_V, G_J, DIVE_TIME, DOWN_TIME, PLAYER_SPEED, SHUFFLE_SPEED, BACKPEDAL_SPEED } from './js/logic/players.js';
+import { createPlayersView } from './js/view/playersView.js';
+
+// ============================================================
+// ANIMATION GALLERY — every player animation on a loop.
+// Nothing is simulated here: each animation is a small script that writes
+// the player state the game would have at time t; the real players view
+// (js/view/playersView.js) turns that state into the picture.
+// ============================================================
+
+/** A player standing still, doing nothing (every script starts from this). */
+const REST = {
+  vx: 0, vz: 0, air: false, jumpH: 0, jumpV: 0,
+  windup: 0, wKind: null, wMode: 'auto', wAim: null, aim: null,
+  diveT: 0, downT: 0, diveDx: 0, diveDz: 0,
+  poseKind: 'idle', poseT: 0, ready: false, stride: 0,
+  turnX: null, turnZ: null, approach: null, gait: 'idle', hand: 'right', blockCall: null, jumpSet: null, jumpSetAim: null,
+};
+
+// ---------- script pieces ----------
+const SIDE_RUN = PLAYER_SPEED, SHUFFLE = PLAYER_SPEED * SHUFFLE_SPEED, BACK = PLAYER_SPEED * BACKPEDAL_SPEED;
+/** Where the player looks when aiming: straight at the net, or off to one side. */
+const aimAt = (p, diag) => ({ x: p.x + diag * 3, z: p.z - p.side * (diag ? 2 : 3), charge: 0 });
+
+/** Running in place: the legs cycle from the distance that would be covered. */
+const run = (gait, speed, dirOf) => ({
+  dur: 2.4,
+  at(t, p) {
+    const flipped = t > 1.2;                                  // second half: the other way
+    const [dx, dz] = dirOf(p, flipped);
+    return { state: { gait, vx: dx * speed, vz: dz * speed, stride: t * speed },
+             beat: flipped && dx ? 'verso sinistra' : dx ? 'verso destra' : '' };
+  },
+});
+
+/** Plant, wait for the ball, touch, follow through. */
+const touch = (mode, kind, poseT, diag = 0) => ({   // diag: 0 straight, +1 to the right, −1 to the left
+  dur: 1.7,
+  at(t, p) {
+    const aim = aimAt(p, diag);
+    if (t < 0.25) return { state: {}, beat: 'fermo' };
+    const set = mode === 'set';
+    if (t < 0.75) return { state: { aim: { mode, ...aim } }, beat: set ? 'mani sopra la testa, poi le gambe caricano' : 'piantato: preparazione' };
+    if (t < 0.81) return { state: { windup: 0.81 - t, wKind: 'human', wMode: mode, wAim: aim }, beat: set ? 'la palla arriva: scende con braccia e gambe' : 'la palla arriva' };
+    const left = poseT - (t - 0.81);
+    if (left > 0) return { state: { poseKind: kind, poseT: left, turnX: aim.x, turnZ: aim.z },
+                           beat: left > poseT * 0.6 ? (set ? 'contatto: mani alla fronte' : 'contatto')
+                             : set ? 'risalita: le braccia spingono in alto' : 'chiusura del gesto' };
+    return { state: {}, beat: 'fermo' };
+  },
+});
+
+/** Height and vertical speed of a jump, `t` seconds after take-off. */
+const jumpAt = (t, v0) => ({ air: true, jumpV: v0 - G_J * t, jumpH: Math.max(0, v0 * t - 0.5 * G_J * t * t) });
+const flight = (v0) => 2 * v0 / G_J;
+
+/**
+ * Jump set: standing, the legs load, a jump on the spot, and in the air the
+ * same arms as the standing set (hands above the head, down to the forehead
+ * as the ball arrives, push up), then the landing.
+ */
+const jumpSet = (diag = 0) => {   // diag: 0 straight, +1 to the right, −1 to the left
+  const LOAD = 0.3, air = flight(JUMP_V), touchAt = 0.2, WIND = 0.06, POSE = 0.22;
+  return {
+    dur: 0.4 + LOAD + air + 0.6,
+    at(t, p) {
+      const up = { jumpSet: 'up', jumpSetAim: aimAt(p, diag) };
+      t -= 0.4;
+      if (t < 0) return { state: {}, beat: 'fermo' };
+      if (t < LOAD) return { state: up, beat: 'carica le gambe, le mani salgono' };
+      const tj = t - LOAD;
+      if (tj >= air) return { state: {}, beat: 'atterrato' };
+      const j = jumpAt(tj, JUMP_V);
+      if (tj < touchAt) return { state: { ...j, ...up }, beat: 'salto sul posto: mani sopra la testa' };
+      if (tj < touchAt + WIND) return { state: { ...j, ...up, windup: touchAt + WIND - tj, wKind: 'human', wMode: 'set' },
+                                        beat: 'la palla arriva: le mani scendono' };
+      const left = POSE - (tj - touchAt - WIND);
+      if (left > 0) return { state: { ...j, ...up, poseKind: 'set', poseT: left },
+                             beat: left > POSE * 0.6 ? 'contatto: mani alla fronte' : 'le braccia spingono in alto' };
+      return { state: { ...j, ...up, jumpSet: 'done' }, beat: 'discesa' };
+    },
+  };
+};
+
+/** Three-step run-up, jump, and (optionally) the swing near the top, with the given hitting arm. */
+const attack = (swing, hand = 'right', diag = 0) => {   // diag: run-up straight (0), toward the right (+1) or the left (−1)
+  const runUp = APPROACH.step1 + APPROACH.step2 + APPROACH.plant, air = flight(APPROACH.jumpV);
+  const swingAt = air * 0.55, SWING = 0.28;
+  const ANGLE = diag ? 40 * Math.PI / 180 : 0;           // run-up line: angle off the straight line to the net
+  const TRAVEL = 1.3;                                    // distance covered along that line, run-up plus flight
+  const side = diag > 0 ? 'destra' : 'sinistra';
+  return {
+    dur: 0.3 + runUp + air + 0.6,
+    at(t, p) {
+      t -= 0.3;
+      // the player moves FORWARD along the run-up line (straight or diagonal):
+      // most of the way on the run-up, the rest drifting in the air
+      const dir = { dirX: diag * Math.sin(ANGLE), dirZ: -p.side * Math.cos(ANGLE) };
+      const done = t < runUp ? 0.75 * Math.max(0, t) / runUp : 0.75 + 0.25 * Math.min(1, (t - runUp) / air);
+      const x = p.x0 + dir.dirX * TRAVEL * (done - 0.5), z = p.z0 + dir.dirZ * TRAVEL * (done - 0.5);
+      if (t < 0) return { state: { x, z }, beat: 'fermo' };
+      if (t < runUp) {
+        const beat = t < APPROACH.step1 ? (diag ? `rincorsa in diagonale verso ${side}: braccia indietro` : 'passo sinistro: braccia indietro')
+          : t < APPROACH.step1 + APPROACH.step2 ? 'passo destro: più indietro' : 'appoggio: carica completa';
+        return { state: { x, z, hand, approach: { t, ...dir }, vx: dir.dirX * APPROACH.speed, vz: dir.dirZ * APPROACH.speed,
+                          stride: t * APPROACH.speed }, beat };
+      }
+      const tj = t - runUp;
+      if (tj < air) {
+        const j = jumpAt(tj, APPROACH.jumpV);
+        if (swing && tj >= swingAt && tj < swingAt + SWING) {
+          const left = SWING - (tj - swingAt);
+          return { state: { ...j, x, z, hand, poseKind: 'spikeHit', poseT: left },
+                   beat: left > SWING * 0.65 ? (diag ? `colpo verso ${side}: braccio disteso` : 'contatto: braccio disteso') : 'frustata' };
+        }
+        const arm = hand === 'left' ? 'sinistro' : 'destro';
+        const beat = j.jumpV > 6.6 ? 'stacco: braccia avanti' : j.jumpV > 4.2 ? 'braccia su davanti, a metà testa'
+          : swing && tj > swingAt ? 'discesa' : `il braccio ${arm} si apre (arco)`;
+        return { state: { ...j, x, z, hand }, beat };
+      }
+      return { state: { x, z }, beat: 'atterrato' };
+    },
+  };
+};
+
+/**
+ * Standing jump with the opponents on the ball: a block. `dir`: where the
+ * ball is, 0 in front (straight block), ±1 off to the right / left of the
+ * picture (diagonal block). `central`: the attack comes from the middle of
+ * the net (open block) instead of from near the sideline (line block).
+ */
+const block = (dir, central = false) => ({
+  dur: 0.3 + flight(JUMP_V) + 0.6,
+  blocking: true, blockDir: dir, blockCentral: central,
+  at(t) {
+    t -= 0.3;
+    if (t < 0) return { state: { ready: true }, beat: 'in attesa a rete' };
+    if (t < flight(JUMP_V)) {
+      const j = jumpAt(t, JUMP_V);
+      const up = dir > 0 ? 'muro: braccia verso destra' : dir < 0 ? 'muro: braccia verso sinistra'
+        : central ? 'muro: braccia aperte, testa in mezzo' : 'muro: braccia dritte, mani vicine';
+      return { state: j, beat: j.jumpV > 4.2 ? 'stacco: braccia su' : j.jumpV < -4.5 ? 'discesa: braccia giù' : up };
+    }
+    return { state: {}, beat: 'atterrato' };
+  },
+});
+
+/**
+ * Called block: the stance shown at the net, a quick side shift, then the
+ * jump with different arms from the ones shown.
+ *   block 3: shows a diagonal block (arms toward `dir`), shifts sideways
+ *            the other way, to the line, and jumps a line block
+ *   block 4: shows a line block, shifts sideways toward `dir` and jumps a
+ *            diagonal block on that side
+ */
+const SHIFT = 0.6, SHIFT_T = 0.2;            // side shift: distance and time
+const calledBlock = (prep, jump, dir) => {
+  const call = { prep, jump, dir }, air = flight(JUMP_V);
+  const name = (d) => d > 0 ? 'destra' : 'sinistra';
+  const move = jump === 'diag' ? dir : -dir;   // toward the diagonal, or away from it to the line
+  const shown = prep === 'diag' ? `prepara il muro diagonale a ${name(dir)}` : 'prepara il muro lungo linea';
+  const jumped = jump === 'diag' ? `muro diagonale a ${name(dir)}` : 'muro lungo linea: braccia dritte';
+  return {
+    dur: 0.8 + SHIFT_T + air + 0.7,
+    at(t, p) {
+      if (t < 0.8) return { state: { blockCall: call }, beat: shown };
+      t -= 0.8;
+      if (t < SHIFT_T) {
+        const v = SHIFT / SHIFT_T;
+        return { state: { blockCall: call, x: p.x0 + move * v * t, vx: move * v, gait: 'shuffle', stride: t * v },
+                 beat: `spostamento laterale rapido a ${name(move)}` };
+      }
+      t -= SHIFT_T;
+      const x = p.x0 + move * SHIFT;
+      if (t < air) {
+        const j = jumpAt(t, JUMP_V);
+        return { state: { ...j, blockCall: call, x },
+                 beat: j.jumpV > 4.2 ? 'stacco: braccia su' : j.jumpV < -4.5 ? 'discesa: braccia giù' : jumped };
+      }
+      return { state: { x }, beat: 'atterrato' };
+    },
+  };
+};
+
+/**
+ * Serve sequences mirroring js/logic/serve.js phases:
+ * toss (hand up) → optional jump → cock/charge → spikeHit.
+ */
+const serveSeq = (kind) => {
+  const jump = kind === 'jumpFloat' || kind === 'jumpSpin';
+  const sky = kind === 'skyball';
+  const tossEnd = sky ? 0.9 : 0.55;
+  const jumpAt = jump ? 0.2 : 99;
+  const hitAt = jump ? 1.15 : (sky ? 1.35 : 0.95);
+  const dur = hitAt + 0.55;
+  return {
+    dur,
+    at(t, p) {
+      if (t < 0.12) return { state: { serve: { type: kind, phase: 'toss', charge: 0 } }, beat: 'prep' };
+      if (t < tossEnd) {
+        return {
+          state: {
+            serve: { type: kind, phase: 'toss', charge: 0 },
+            poseKind: 'set', poseT: Math.max(0.05, tossEnd - t),
+            turnX: p.x, turnZ: p.z - p.side * 4,
+          },
+          beat: 'alzata',
+        };
+      }
+      if (jump && t >= jumpAt && t < hitAt) {
+        const jt = t - jumpAt;
+        const jv = JUMP_V - G_J * jt;
+        const jh = Math.max(0, JUMP_V * jt - 0.5 * G_J * jt * jt);
+        const phase = t < hitAt - 0.25 ? 'ready' : 'charge';
+        return {
+          state: {
+            air: true, jumpH: jh, jumpV: jv,
+            serve: { type: kind, phase, charge: phase === 'charge' ? 0.6 : 0 },
+            turnX: p.x, turnZ: p.z - p.side * 5,
+          },
+          beat: phase === 'charge' ? 'carica in salto' : 'salto',
+        };
+      }
+      if (t < hitAt) {
+        return {
+          state: {
+            serve: { type: kind, phase: t < hitAt - 0.2 ? 'ready' : 'charge', charge: 0.7 },
+            turnX: p.x, turnZ: p.z - p.side * 5,
+          },
+          beat: sky ? 'attesa skyball' : 'carica',
+        };
+      }
+      const left = 0.32 - (t - hitAt);
+      if (left > 0) {
+        return {
+          state: {
+            serve: { type: kind, phase: 'done', charge: 1 },
+            poseKind: 'spikeHit', poseT: left,
+            air: jump, jumpH: jump ? 0.6 : 0, jumpV: jump ? -2 : 0,
+            turnX: p.x, turnZ: p.z - p.side * 6,
+          },
+          beat: left > 0.12 ? 'contatto' : 'frustata',
+        };
+      }
+      return { state: {}, beat: 'fermo' };
+    },
+  };
+};
+
+/** Hard-driven ball dug out low. */
+const dig = {
+  dur: 1.6,
+  at(t) {
+    if (t < 0.3) return { state: {}, beat: 'fermo' };
+    if (t < 0.9) return { state: { ready: true }, beat: 'in attesa' };
+    const left = 0.2 - (t - 0.9);
+    if (left > 0) return { state: { poseKind: 'dig', poseT: left }, beat: 'difesa' };
+    return { state: {}, beat: 'fermo' };
+  },
+};
+
+/** Dive along (dx, dz) — dz < 0 is toward the net. */
+const dive = (dx, dzFwd) => ({
+  dur: 0.5 + DIVE_TIME + DOWN_TIME + 0.5,
+  at(t, p) {
+    t -= 0.5;
+    const dir = { diveDx: dx, diveDz: -p.side * dzFwd };
+    if (t < 0) return { state: { ready: true }, beat: 'in attesa' };
+    if (t < DIVE_TIME) {
+      const left = DIVE_TIME - t;
+      return { state: { ...dir, diveT: left }, beat: t / DIVE_TIME < 0.22 ? 'stacco' : 'volo' };
+    }
+    const down = DOWN_TIME - (t - DIVE_TIME);
+    if (down > 0) return { state: { ...dir, downT: down }, beat: down > DOWN_TIME * 0.35 ? 'scivolata' : 'si rialza' };
+    return { state: {}, beat: 'in piedi' };
+  },
+});
+
+// ---------- the catalogue ----------
+const CATS = { move: 'MOVIMENTO', touch: 'TOCCHI', attack: 'ATTACCO E MURO', dive: 'TUFFO' };
+const fwd = (p) => [0, -p.side], backDir = (p) => [0, p.side], lat = (p, flipped) => [flipped ? -1 : 1, 0];
+const ANIMS = [
+  { name: 'Fermo',                     cat: 'move',   dur: 1, at: () => ({ state: {}, beat: '' }) },
+  { name: 'Posizione di attesa',       cat: 'move',   dur: 1, at: () => ({ state: { ready: true }, beat: '' }) },
+  { name: 'Corsa in avanti',           cat: 'move',   ...run('run', PLAYER_SPEED, fwd) },
+  { name: 'Passo laterale',            cat: 'move',   ...run('shuffle', SHUFFLE, lat) },
+  { name: 'Corsa di profilo (sprint)', cat: 'move',   ...run('sideRun', SIDE_RUN, lat) },
+  { name: 'Passi all\'indietro',       cat: 'move',   ...run('backpedal', BACK, backDir) },
+  { name: 'Corsa a fondo campo',       cat: 'move',   ...run('backRun', PLAYER_SPEED, backDir) },
+  { name: 'Bagher',                    cat: 'touch',  ...touch('bump', 'bump', 0.2) },
+  { name: 'Palleggio',                 cat: 'touch',  ...touch('set', 'set', 0.22) },
+  { name: 'Tocco automatico (bagher)', cat: 'touch',  ...touch('auto', 'bump', 0.2) },
+  { name: 'Bagher in diagonale a sinistra',    cat: 'touch',  ...touch('bump', 'bump', 0.2, -1) },
+  { name: 'Bagher in diagonale a destra',      cat: 'touch',  ...touch('bump', 'bump', 0.2, 1) },
+  { name: 'Palleggio in diagonale a sinistra', cat: 'touch',  ...touch('set', 'set', 0.22, -1) },
+  { name: 'Palleggio in diagonale a destra',   cat: 'touch',  ...touch('set', 'set', 0.22, 1) },
+  { name: 'Palleggio in salto',                cat: 'touch',  ...jumpSet() },
+  { name: 'Palleggio in salto diagonale a sinistra', cat: 'touch', ...jumpSet(-1) },
+  { name: 'Palleggio in salto diagonale a destra',   cat: 'touch', ...jumpSet(1) },
+  { name: 'Difesa su palla forte',     cat: 'touch',  ...dig },
+  { name: 'Battuta float a terra',     cat: 'attack', ...serveSeq('standFloat') },
+  { name: 'Battuta jump float',        cat: 'attack', ...serveSeq('jumpFloat') },
+  { name: 'Battuta jump spin',         cat: 'attack', ...serveSeq('jumpSpin') },
+  { name: 'Battuta skyball',           cat: 'attack', ...serveSeq('skyball') },
+  { name: 'Attacco (destro)',          cat: 'attack', ...attack(true, 'right') },
+  { name: 'Attacco (mancino)',         cat: 'attack', ...attack(true, 'left') },
+  { name: 'Attacco in diagonale a sinistra (destro)',  cat: 'attack', ...attack(true, 'right', -1) },
+  { name: 'Attacco in diagonale a destra (destro)',    cat: 'attack', ...attack(true, 'right', 1) },
+  { name: 'Attacco in diagonale a sinistra (mancino)', cat: 'attack', ...attack(true, 'left', -1) },
+  { name: 'Attacco in diagonale a destra (mancino)',   cat: 'attack', ...attack(true, 'left', 1) },
+  { name: 'Rincorsa e salto a vuoto',  cat: 'attack', ...attack(false) },
+  { name: 'Muro lungo linea',          cat: 'attack', ...block(0) },
+  { name: 'Muro a corna (attacco centrale)', cat: 'attack', ...block(0, true) },
+  { name: 'Muro diagonale a sinistra', cat: 'attack', ...block(-1) },
+  { name: 'Muro diagonale a destra',   cat: 'attack', ...block(1) },
+  { name: 'Muro 3 a sinistra (mostra diagonale)',  cat: 'attack', ...calledBlock('diag', 'line', -1) },
+  { name: 'Muro 3 a destra (mostra diagonale)',    cat: 'attack', ...calledBlock('diag', 'line', 1) },
+  { name: 'Muro 4 a sinistra (mostra lungo linea)', cat: 'attack', ...calledBlock('line', 'diag', -1) },
+  { name: 'Muro 4 a destra (mostra lungo linea)',   cat: 'attack', ...calledBlock('line', 'diag', 1) },
+  { name: 'Tuffo a destra',            cat: 'dive',   ...dive(1, 0) },
+  { name: 'Tuffo a sinistra',          cat: 'dive',   ...dive(-1, 0) },
+  { name: 'Tuffo in avanti',           cat: 'dive',   ...dive(0, 1) },
+  { name: 'Tuffo in diagonale',        cat: 'dive',   ...dive(1, 1) },
+  { name: 'Tuffo all\'indietro',       cat: 'dive',   ...dive(-1, -1) },
+];
+
+// ---------- stage ----------
+const CELL_W = 3.6, CELL_H = 3.9;          // world units per cell
+const stage = document.getElementById('stage'), cellsEl = document.getElementById('cells');
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: false });
+renderer.setClearColor(0xe6cf96);
+const camera = new THREE.OrthographicCamera(0, 1, 0, -1, 0.1, 200);
+camera.position.set(0, 50, 0); camera.up.set(0, 0, -1); camera.lookAt(0, 0, 0);
+
+let zoom = 64;                             // screen pixels per world unit
+let filter = 'all';
+let scene = null, actors = [];             // actors: { anim, t, el, players:[{p, view, ball}], beatEl, beat, playEl }
+let solo = null;                           // the one animation playing alone (null: all of them play)
+
+function build() {
+  scene = new THREE.Scene();
+  actors = []; solo = null;
+  cellsEl.textContent = '';
+  const list = ANIMS.filter(a => filter === 'all' || a.cat === filter);
+  const pxW = CELL_W * zoom, pxH = CELL_H * zoom;
+  const avail = Math.max(pxW, document.getElementById('wrap').clientWidth - 28);
+  const cols = Math.max(1, Math.min(list.length, Math.floor(avail / pxW)));
+  const rows = Math.ceil(list.length / cols);
+  const W = cols * pxW, H = rows * pxH;
+  stage.style.width = W + 'px'; stage.style.height = H + 'px';
+  cellsEl.style.gridTemplateColumns = `repeat(${cols}, ${pxW}px)`;
+  cellsEl.style.gridAutoRows = pxH + 'px';
+  renderer.setPixelRatio(window.devicePixelRatio || 1);
+  renderer.setSize(W, H);
+  camera.left = 0; camera.right = cols * CELL_W; camera.top = 0; camera.bottom = -rows * CELL_H;
+  camera.updateProjectionMatrix();
+
+  list.forEach((anim, i) => {
+    const cx = (i % cols + 0.5) * CELL_W, cz = (Math.floor(i / cols) + 0.5) * CELL_H + 0.05;
+    const el = document.createElement('div');
+    el.className = 'cell';
+    el.innerHTML = '<div class="name"></div><div class="cat"></div>' +
+      '<div class="who l">di schiena</div><div class="who r">di fronte</div><div class="beat"></div>' +
+      '<button class="play"></button>';
+    el.querySelector('.name').textContent = anim.name;
+    el.querySelector('.cat').textContent = CATS[anim.cat];
+    cellsEl.appendChild(el);
+    // left: seen from behind (USA) · right: seen from the front (Sweden)
+    const players = [['USA-1', 1, -0.85], ['SWE-1', -1, 0.85]].map(([name, side, off]) => {
+      const p = { ...REST, name, side, x: cx + off, x0: cx + off, z: cz, z0: cz };
+      // for a block the opponents hold the ball on their own side of the net
+      const ball = anim.blocking ? { live: true, lastSide: -side, z: -side, x: p.x + anim.blockDir * 2 } : null;
+      // the net runs along z = 0; its middle is in front of the player only for the open block
+      const court = { centerZ: 0, centerX: anim.blockCentral ? p.x : p.x + 100 };
+      return { p, ball, court, view: createPlayersView(scene, [p]) };
+    });
+    const actor = { anim, t: 0, el, players, beatEl: el.querySelector('.beat'), beat: null, playEl: el.querySelector('.play') };
+    actor.playEl.onclick = () => playOnly(solo === actor ? null : actor);
+    actors.push(actor);
+  });
+  markPlaying();
+}
+
+// ---------- clock ----------
+let speed = 1, paused = false;
+const isPlaying = (a) => solo === null || solo === a;
+/** Put one animation at time `t`; `dt` is how much time the arms get to move. */
+function pose(a, t, dt) {
+  a.t = t;
+  let beat = '';
+  for (const { p, ball, court, view } of a.players) {
+    const { state, beat: b } = a.anim.at(t % a.anim.dur, p);
+    Object.assign(p, REST, { x: p.x0, z: p.z0 }, state);
+    beat = b;
+    view.sync(ball, court, dt);
+  }
+  if (!isPlaying(a)) beat = 'ferma';
+  if (beat !== a.beat) { a.beat = beat; a.beatEl.textContent = beat; }
+}
+function advance(dt) {
+  for (const a of actors) if (isPlaying(a)) pose(a, a.t + dt, dt);
+  renderer.render(scene, camera);
+}
+function markPlaying() {
+  for (const a of actors) {
+    const on = solo === a;
+    a.el.classList.toggle('stopped', !isPlaying(a));
+    a.playEl.textContent = on ? '■ STOP' : '▶ PLAY';
+    a.playEl.classList.toggle('on', on);
+  }
+}
+/**
+ * Play one animation alone, from its start, and stop every other one on its
+ * first frame — or, with null, set them all playing again.
+ */
+function playOnly(actor) {
+  solo = actor;
+  for (const a of actors) pose(a, 0, 1);       // dt = 1 s: the arms settle at once on the first frame
+  markPlaying();
+  setPaused(false);
+  renderer.render(scene, camera);
+}
+let last = performance.now();
+function frame(now) {
+  const real = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!paused) advance(real * speed);
+  requestAnimationFrame(frame);
+}
+
+// ---------- controls ----------
+function buttons(hostId, items, isOn, pick) {
+  const host = document.getElementById(hostId);
+  const all = items.map(([label, value]) => {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.onclick = () => { pick(value); refresh(); };
+    host.appendChild(b);
+    return [b, value];
+  });
+  const refresh = () => all.forEach(([b, value]) => b.classList.toggle('on', isOn(value)));
+  refresh();
+  return refresh;
+}
+buttons('cats', [['TUTTE', 'all'], ...Object.entries(CATS).map(([k, label]) => [label, k])],
+  v => filter === v, v => { filter = v; build(); advance(0); });
+const SPEEDS = [['1×', 1], ['½', 0.5], ['¼', 0.25], ['1/10', 0.1]];
+const refreshSpeeds = buttons('speeds', SPEEDS, v => speed === v, v => { speed = v; });
+buttons('zooms', [['PICCOLO', 48], ['MEDIO', 64], ['GRANDE', 96]], v => zoom === v, v => { zoom = v; build(); advance(0); });
+const pauseBtn = document.getElementById('pause');
+const setPaused = (v) => { paused = v; pauseBtn.textContent = paused ? 'RIPRENDI' : 'PAUSA'; pauseBtn.classList.toggle('on', paused); };
+pauseBtn.onclick = () => setPaused(!paused);
+const stepOnce = () => { setPaused(true); advance(1 / 60); };
+document.getElementById('step').onclick = stepOnce;
+document.getElementById('all').onclick = () => playOnly(null);
+window.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'BUTTON' && e.code === 'Space') return;   // the focused button handles it
+  if (e.code === 'Space') { e.preventDefault(); setPaused(!paused); }
+  else if (e.code === 'ArrowRight') { e.preventDefault(); stepOnce(); }
+  else if (/^Digit[1-4]$/.test(e.code)) { speed = SPEEDS[+e.code.slice(5) - 1][1]; refreshSpeeds(); }
+});
+let resizeT = 0;
+window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { build(); advance(0); }, 150); });
+
+build();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

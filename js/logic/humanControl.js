@@ -2,7 +2,7 @@ import {
   PLAYER_SPEED, movePlayer, gaitVelocity, isBusy, startJump, startDive,
   startApproach, stepApproach,
 } from './players.js';
-import { pressAction, stepAim, tickTap, attackPoint } from './aim.js';
+import { pressAction, stepAim, aimMoveVelocity, tickTap, attackPoint } from './aim.js';
 import { landingPoint } from './ball.js';
 
 // ============================================================
@@ -11,9 +11,9 @@ import { landingPoint } from './ball.js';
 // through ctx.fx, the serve is handled by the game before this.
 //
 //   arrows        run (forward) · shuffle sideways · backpedal (turns and runs if held)
-//                 · while planted: move the aim cursor
+//                 · while hooked: aim the return cursor only (body runs to intercept)
 //   SPRINT held   sideways in a profile run, backward turning at once
-//   BUMP/SET/AUTO plant & aim (hold = higher touch) · double tap = dive
+//   BUMP/SET/AUTO hook near intercept (clean) or dirty commit · double tap = dive
 //   ATTACK        three-step run-up (arrows: path, else toward the ball) and jump
 //                 · again in the air = spike
 //                 (pressed during the run-up: swings by itself at the right height)
@@ -44,8 +44,10 @@ export function updateHumanControl(p, input, dt, ctx) {
     if (ev === 'step') fx.step(p);
     else if (ev === 'jump') fx.jump(p);
   } else if (p.aim) {
-    p.gait = 'idle'; p.backT = 0;
-    movePlayer(p, 0, 0, dt, court);
+    p.backT = 0;
+    const mv = aimMoveVelocity(p, ball);
+    movePlayer(p, mv.vx, mv.vz, dt, court);
+    if (mv.arrived) p.gait = 'idle';
     stepAim(p, ball, court, mx, mz, dt, input.held(p.aim.mode));
   } else if (p.air) {
     movePlayer(p, mx * PLAYER_SPEED * 0.3, mz * PLAYER_SPEED * 0.3, dt, court);

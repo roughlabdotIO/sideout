@@ -1,0 +1,10 @@
+services:
+  web:
+    build: .
+    image: sensible-beach-volley:latest
+    ports:
+      - "${PORT:-8080}:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    restart: unless-stopped

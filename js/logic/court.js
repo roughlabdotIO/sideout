@@ -7,6 +7,7 @@ import {
   COURT_RULES,
   PLAYER_HOMES_LOCAL,
 } from './constants.js';
+import { createCourtGrid } from './grid.js';
 
 // ============================================================
 // COURT — a playing court as pure data + geometry rules.
@@ -33,6 +34,7 @@ import {
  * @property {(lx: number, lz: number) => boolean} containsLocal
  * @property {(x: number, z: number) => boolean} containsWorld
  * @property {() => number[][]} getPlayerHomesWorld
+ * @property {ReturnType<typeof createCourtGrid>} grid meter-cell positioning grid
  */
 
 /**
@@ -54,7 +56,7 @@ export function createCourt(type, { id, centerX = 0, centerZ = 0 }) {
   const getPlayerHomesWorld = () =>
     PLAYER_HOMES_LOCAL.map(([lx, lz]) => [centerX + lx, centerZ + lz]);
 
-  return {
+  const court = {
     id,
     type,
     centerX,
@@ -71,6 +73,8 @@ export function createCourt(type, { id, centerX = 0, centerZ = 0 }) {
     containsWorld,
     getPlayerHomesWorld,
   };
+  court.grid = createCourtGrid(court);
+  return court;
 }
 
 /**
