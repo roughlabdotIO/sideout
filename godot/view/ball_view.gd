@@ -9,6 +9,8 @@ const RADIUS := 0.2
 
 ## The logic ball to follow (set by the game).
 var ball: Ball
+## The wind it flies in: the landing mark accounts for it.
+var wind: Wind
 
 @onready var land_mark: Node3D = $LandMark
 
@@ -19,5 +21,5 @@ func _process(_delta: float) -> void:
 	position = Vector3(ball.x, ball.y + RADIUS, ball.z)
 	land_mark.visible = ball.live
 	if ball.live:
-		var lp := ball.landing_point()
+		var lp := ball.landing_point(wind)
 		land_mark.global_position = Vector3(lp["x"], 0.02, lp["z"])

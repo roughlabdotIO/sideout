@@ -108,14 +108,14 @@ func test_net_cross_event() -> void:
 
 func test_tape_clip_keeps_ball_live() -> void:
 	var court: Court = courts["main"]
-	for seed in 20:
+	for s in 20:
 		var b := _ball_at({"x": 0.0, "y": 2.12, "z": 0.05, "vx": 0.0, "vy": 0.0, "vz": -6.0})
-		b.rng.seed = seed
+		b.rng.seed = s
 		var ev := b.step(1.0 / 60.0, court)
-		check(ev["net"] == "tape", "seed %d: tape clip expected, got '%s'" % [seed, ev["net"]])
-		check(b.live, "seed %d: the ball stays live after a net cord" % seed)
-		check(b.vy >= 0.0 and b.vy <= 2.4, "seed %d: pops off the band (vy %.2f)" % [seed, b.vy])
-		check(absf(b.vz) <= 6.0 * 0.48 + 1e-9, "seed %d: bleeds speed (vz %.2f)" % [seed, b.vz])
+		check(ev["net"] == "tape", "seed %d: tape clip expected, got '%s'" % [s, ev["net"]])
+		check(b.live, "seed %d: the ball stays live after a net cord" % s)
+		check(b.vy >= 0.0 and b.vy <= 2.4, "seed %d: pops off the band (vy %.2f)" % [s, b.vy])
+		check(absf(b.vz) <= 6.0 * 0.48 + 1e-9, "seed %d: bleeds speed (vz %.2f)" % [s, b.vz])
 
 
 func test_float_serve_wobbles_sideways() -> void:

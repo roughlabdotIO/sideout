@@ -34,6 +34,7 @@ Il disco C: ha poco spazio: i fotogrammi vanno nello scratchpad e vanno cancella
 - Casualità: niente `randf()` globale nella logica, ogni oggetto ha un `RandomNumberGenerator` (`ball.rng`) così i test possono fissare il seed.
 - `null` del JS: nei campi evento si usa `""` (es. `ev["net"]`), nelle funzioni che possono non restituire nulla `null` con tipo `Variant`.
 - Per ogni modulo portato: script in `../tools/golden/<modulo>.mjs` che salva i casi dalla versione JS, e `tests/test_<modulo>.gd` che li confronta. I comportamenti casuali si testano sui limiti, non sui numeri.
+- Le funzioni nuove solo in Godot (es. il vento) non hanno riferimento JS: si testano sul comportamento, e con la funzione spenta il risultato deve restare identico al JS (es. vento calmo = palla del JS al miliardesimo).
   ```bash
   node --experimental-detect-module tools/golden/ball.mjs > godot/tests/golden/ball.json
   ```
@@ -44,7 +45,7 @@ Il disco C: ha poco spazio: i fotogrammi vanno nello scratchpad e vanno cancella
 - `scenes/main.tscn` — nodi veri: `WorldEnvironment`, `Sun`, `Camera3D`, `Venue` (istanza di `venue.tscn`), `Grid`, `Ball`, `HUD/Toast`. `view/main.gd` fa solo il ciclo di gioco: tasti, servizio automatico, camera che scorre sul campo attivo.
 - `scenes/venue.tscn` + `view/venue_view.gd` (`@tool`) — tre istanze di `court.tscn` (`MainCourt`, `SideLeft`, `SideRight`); al caricamento dà a ciascuna il suo `Court` della logica (`bind()`, abbinato per `court_id`), che ne fissa anche la posizione, e stende la sabbia sotto tutto. Emette `active_changed` al cambio di campo.
 - `view/grid_view.gd` — griglia di 1 m sul campo attivo (tasto G), con `highlight()` per cella attuale, cella obiettivo e area di movimento.
-- Comandi nell'Input Map (`project.godot`, sezione `[input]`): `court_main`/`court_left`/`court_right` (1/2/3), `toggle_grid` (G). Nuovi comandi vanno aggiunti lì, non letti come tasti nel codice.
+- Comandi nell'Input Map (`project.godot`, sezione `[input]`): `court_main`/`court_left`/`court_right` (1/2/3), `toggle_grid` (G), `cycle_difficulty` (V). Nuovi comandi vanno aggiunti lì, non letti come tasti nel codice.
 - `scenes/court.tscn` + `view/court_view.gd` (`@tool`) — disegna il campo dalla logica anche nell'editor. Le mesh sono figli *interni* (`INTERNAL_MODE_FRONT`), ricostruiti a ogni modifica e mai salvati nella scena; colori e misure sono `@export` regolabili dall'Inspector. Il centro del campo è la posizione del nodo.
 - `scenes/ball.tscn` + `view/ball_view.gd` — mesh della palla e segno di atterraggio come nodi della scena; lo script li muove leggendo `Ball`.
 
@@ -55,6 +56,12 @@ Regole: ciò che è aspetto (colori, luci, camera, mesh) sta nei nodi e si regol
 Il porting procede a tappe giocabili:
 
 1. ✅ Basi del campo: `constants`, `court`, `grid`, `venue`, `ball` (logica testata) + campi, griglia, cambio campo.
+1b. Vento (nuovo, non nel JS) — in corso:
+   - ✅ `logic/wind.gd`: vento per campo (`Consts.WIND_PROFILES`) × difficoltà (`Consts.DIFFICULTY`), raffiche e cambi di direzione deterministici (funzione di posizione e tempo, seed per partita). Indicatore nell'HUD.
+   - ✅ Palla: la resistenza dell'aria agisce sulla velocità relativa all'aria (`Ball.step(..., wind_x, wind_z)`); `landing_point(wind)` simula il volo fotogramma per fotogramma ed è esatto (rete, wobble e aftertouch esclusi); `launch(..., wind, compensation)` corregge la mira in parte: 0 = il vento porta via la palla, 1 = atterra dove atterrerebbe in aria ferma. I colpi (tappa 3) daranno la correzione dalla qualità del tocco.
+   - Rete come tessuto (dal Net.js del prototipo `../../Sideout`) mossa da vento e urti, con effetto sulle regole: palla in rete e nastro valutati sulla rete deformata.
+   - Linee mobili con il vento, con effetto sulle regole: dentro/fuori valutato sulla linea spostata.
+   Decisioni dell'utente: correzione parziale della mira secondo la qualità del tocco; previsione esatta con il vento; rete e linee contano nelle regole; vento legato al campo e scalato dalla difficoltà.
 2. Un giocatore che si muove: `players`, `cellMove`, `cellApproach`; comandi nell'Input Map (tastiera + gamepad); giocatore provvisorio (capsula).
 3. I tocchi, ricostruendo lo shot lab: `aim`, `anchor`, `shots`, `humanControl`, mirino e ancora.
 4. La partita: `serve`, `match`, AI (oggi dentro `sensible-beach-volley.html`, da estrarre in un modulo), punteggio e HUD.

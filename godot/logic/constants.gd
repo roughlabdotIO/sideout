@@ -52,6 +52,31 @@ const COURT_RULES := {
 ## Gap between scene footprints of the venue courts.
 const SIDE_COURT_GAP := 6.0
 
+## Difficulty levels. For now they set the wind; the anchor thresholds,
+## error rates and AI reaction of js/logic/anchor.js join here when it is ported.
+##   wind_scale  multiplies the court's mean wind speed
+##   wind_gust   multiplies its gustiness
+const DIFFICULTY_ORDER := ["easy", "normal", "hard"]
+const DIFFICULTY := {
+	"easy": {"label": "FACILE", "wind_scale": 0.4, "wind_gust": 0.6},
+	"normal": {"label": "NORMALE", "wind_scale": 1.0, "wind_gust": 1.0},
+	"hard": {"label": "DIFFICILE", "wind_scale": 1.6, "wind_gust": 1.4},
+}
+
+## Typical wind of each court (see logic/wind.gd), at normal difficulty.
+##   direction_deg  where it blows toward: 0 = +X (across), 90 = +Z (toward the USA end)
+##   speed          mean speed (m/s)
+##   gustiness      how far gusts swing the speed around the mean (0.3 = ±30% at most)
+##   veer_deg       how far the direction swings either way
+const WIND_PROFILES := {
+	# stadium court: the stands shelter it, a steady wind slightly across
+	"main": {"direction_deg": 20.0, "speed": 2.5, "gustiness": 0.3, "veer_deg": 8.0},
+	# open beach on the sea side: stronger and gusty, mostly along the court
+	"side-left": {"direction_deg": 100.0, "speed": 5.0, "gustiness": 0.55, "veer_deg": 18.0},
+	# open beach inland: a crosswind with sudden swings
+	"side-right": {"direction_deg": 185.0, "speed": 4.0, "gustiness": 0.45, "veer_deg": 25.0},
+}
+
 ## Standard local spawn positions [USA-1, USA-2, SWE-1, SWE-2] as [x, z].
 const PLAYER_HOMES_LOCAL := [
 	[-2.0, 5.2],

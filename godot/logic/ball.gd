@@ -87,10 +87,30 @@ func reset() -> void:
 ## hard: spike / hard-driven ball (more spin)
 ## power: scales the horizontal speed (<1 falls short)
 ## inherit: 0..1 share of the incoming velocity kept (sloppy touches)
+## wind + compensation: how much of the wind's push the shot corrects for,
+## 0 = none (the wind carries the ball off), 1 = full (it lands on target);
+## the shots set it from the touch quality.
 func launch(px: float, pz: float, tx: float, tz: float, vy_up: float, hard: bool,
-		power := 1.0, inherit := 0.0) -> void:
-	var in_vx := vx
-	var in_vz := vz
+		power := 1.0, inherit := 0.0, wind: Wind = null, compensation := 1.0) -> void:
+	if wind and not wind.is_calm() and compensation > 0.0:
+		var aim := _aim_into_wind(px, pz, tx, tz, vy_up, power, inherit, wind)
+		tx += (aim["x"] - tx) * compensation
+		tz += (aim["z"] - tz) * compensation
+	var v := _launch_velocity(px, pz, tx, tz, vy_up, power, inherit)
+	vx = v["x"]
+	vz = v["z"]
+	vy = vy_up
+	live = true
+	# spin: spikes rip, soft touches roll; sign follows the lateral direction
+	var sgn := signf(vx) if vx != 0.0 else (1.0 if rng.randf() < 0.5 else -1.0)
+	spin_rate = (12.0 if hard else 5.0) * sgn * (0.7 + rng.randf() * 0.5)
+	wobble = false   # float serves opt back in after the call
+	squash_t = 0.09
+
+
+## Horizontal launch velocity {x, z} that lands on (tx, tz) in still air.
+func _launch_velocity(px: float, pz: float, tx: float, tz: float, vy_up: float,
+		power: float, inherit: float) -> Dictionary:
 	var y0 := maxf(y, 0.2)
 	var t := (vy_up + sqrt(vy_up * vy_up + 2.0 * G * y0)) / G
 	# speed that reaches the target in t despite air drag
@@ -108,18 +128,31 @@ func launch(px: float, pz: float, tx: float, tz: float, vy_up: float, hard: bool
 	if inherit > 0.0 and d > 1e-6:
 		var nx := dx / d
 		var nz := dz / d
-		var along := maxf(0.0, in_vx * nx + in_vz * nz)
+		var along := maxf(0.0, vx * nx + vz * nz)
 		add_vx = nx * along * inherit
 		add_vz = nz * along * inherit
-	vx = out_vx * (1.0 - inherit) + add_vx
-	vz = out_vz * (1.0 - inherit) + add_vz
-	vy = vy_up
-	live = true
-	# spin: spikes rip, soft touches roll; sign follows the lateral direction
-	var sgn := signf(vx) if vx != 0.0 else (1.0 if rng.randf() < 0.5 else -1.0)
-	spin_rate = (12.0 if hard else 5.0) * sgn * (0.7 + rng.randf() * 0.5)
-	wobble = false   # float serves opt back in after the call
-	squash_t = 0.09
+	return {"x": out_vx * (1.0 - inherit) + add_vx, "z": out_vz * (1.0 - inherit) + add_vz}
+
+
+## Where to aim so that, with the wind, the ball lands where the same shot
+## would land in still air: shift the aim against the drift and repeat,
+## measuring each time with the same flight the ball will really fly.
+func _aim_into_wind(px: float, pz: float, tx: float, tz: float, vy_up: float,
+		power: float, inherit: float, wind: Wind) -> Dictionary:
+	var v := _launch_velocity(px, pz, tx, tz, vy_up, power, inherit)
+	var goal := simulate_landing(x, y, z, v["x"], vy_up, v["z"], null, 0.0)
+	var ax := tx
+	var az := tz
+	for i in 6:
+		v = _launch_velocity(px, pz, ax, az, vy_up, power, inherit)
+		var windy := simulate_landing(x, y, z, v["x"], vy_up, v["z"], wind, wind.time)
+		var ex: float = windy["x"] - goal["x"]
+		var ez: float = windy["z"] - goal["z"]
+		if absf(ex) < 0.005 and absf(ez) < 0.005:
+			break
+		ax -= ex
+		az -= ez
+	return {"x": ax, "z": az}
 
 
 ## Float serve: almost no spin, the ball knuckles in flight.
@@ -129,9 +162,14 @@ func make_float() -> void:
 
 
 ## Where and in how many seconds the ball reaches the sand: {x, z, t}.
-func landing_point() -> Dictionary:
+## With a wind the flight is simulated frame by frame (dt) with the same
+## physics as step(), so the prediction is exact; spin wobble, aftertouch
+## and the net are left out (nobody can foresee them).
+func landing_point(wind: Wind = null, dt := 1.0 / 60.0) -> Dictionary:
 	if not live:
 		return {"x": x, "z": z, "t": 0.0}
+	if wind and not wind.is_calm():
+		return simulate_landing(x, y, z, vx, vy, vz, wind, wind.time, dt)
 	var a := -0.5 * G
 	var b := vy
 	var c := y
@@ -144,12 +182,45 @@ func landing_point() -> Dictionary:
 	return {"x": x + vx / v * d, "z": z + vz / v * d, "t": t}
 
 
+## Fly a ball from a state until it reaches the sand, frame by frame with
+## the physics of step() and the wind as it will blow (sampled like the game
+## loop does: frame k feels the wind at time t0 + k·dt, where the ball was at
+## the start of the frame). Returns {x, z, t} at the end of the frame in
+## which the ball touches the sand: where step() declares it landed.
+## No wind (null): still air.
+static func simulate_landing(px: float, py: float, pz: float, pvx: float, pvy: float, pvz: float,
+		wind: Wind, t0: float, dt := 1.0 / 60.0) -> Dictionary:
+	var t := 0.0
+	for k in 1200:
+		var wx := 0.0
+		var wz := 0.0
+		if wind:
+			var w := wind.velocity_at(px, pz, t0 + (k + 1) * dt)
+			wx = w["x"]
+			wz = w["z"]
+		var rx := pvx - wx
+		var rz := pvz - wz
+		var kd := minf(DRAG_MAX, DRAG_C * sqrt(rx * rx + rz * rz))
+		pvx -= rx * kd * dt
+		pvz -= rz * kd * dt
+		pvy -= G * dt
+		px += pvx * dt
+		pz += pvz * dt
+		py += pvy * dt
+		t += dt
+		if py <= 0.0:
+			return {"x": px, "z": pz, "t": t}
+	return {"x": px, "z": pz, "t": t}
+
+
 ## Advance the ball one frame.
 ## steer: aftertouch input, -1 left, 0 none, 1 right.
+## wind_x / wind_z: the wind where the ball is (m/s); the air drag acts on
+## the ball's speed relative to the air, so the wind carries it.
 ## Returns {net, landed}: net is "" (nothing), "tape" (clipped the band and
 ## stays live) or "body" (into the net); landed = touched the sand this frame
 ## (the ball is now dead).
-func step(dt: float, court: Court, steer := 0.0) -> Dictionary:
+func step(dt: float, court: Court, steer := 0.0, wind_x := 0.0, wind_z := 0.0) -> Dictionary:
 	var ev := {"net": "", "landed": false}
 	if not live:
 		return ev
@@ -163,10 +234,12 @@ func step(dt: float, court: Court, steer := 0.0) -> Dictionary:
 	# float-serve knuckle: a no-spin ball drifts unpredictably
 	if wobble and sqrt(vx * vx + vz * vz) > 4.0:
 		vx += _rnd(3.2) * dt
-	var hsp := sqrt(vx * vx + vz * vz)
-	var k := minf(DRAG_MAX, DRAG_C * hsp)
-	vx -= vx * k * dt
-	vz -= vz * k * dt
+	# air drag on the speed relative to the air (in still air: the ball's own speed)
+	var rx := vx - wind_x
+	var rz := vz - wind_z
+	var k := minf(DRAG_MAX, DRAG_C * sqrt(rx * rx + rz * rz))
+	vx -= rx * k * dt
+	vz -= rz * k * dt
 
 	var prev_z := z
 	vy -= G * dt
