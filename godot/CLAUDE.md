@@ -16,6 +16,8 @@ godot --path godot -s res://tests/tour_venue.gd --write-movie <scratchpad>/f.png
 godot --path godot -s res://tests/tour_wind.gd --write-movie <scratchpad>/f.png --fixed-fps 60    # vento e indicatore
 godot --path godot -s res://tests/tour_net.gd --write-movie <scratchpad>/f.png --fixed-fps 60     # rete da vicino con vento forte
 godot --path godot -s res://tests/tour_lines.gd --write-movie <scratchpad>/f.png --fixed-fps 60   # linea laterale da vicino con vento trasversale
+godot --path godot -s res://tests/tour_camera.gd --write-movie <scratchpad>/f.png --fixed-fps 60  # tutte le inquadrature, una ogni 120 fotogrammi
+godot --path godot -s res://tests/tour_ball.gd --write-movie <scratchpad>/f.png --fixed-fps 60    # i tipi di servizio (topspin, effetto, float), rimbalzo, gravità reale
 ```
 
 I giri guidati (`tests/tour_*.gd`) avviano la scena e simulano i tasti con `InputEventAction` a fotogrammi fissi: servono a guardare una funzione senza mani sulla tastiera. Ogni giro elenca in testa quali fotogrammi guardare.
@@ -45,10 +47,11 @@ Il disco C: ha poco spazio: i fotogrammi vanno nello scratchpad e vanno cancella
 
 ## Scene
 
-- `scenes/main.tscn` — nodi veri: `WorldEnvironment`, `Sun`, `Camera3D`, `Venue` (istanza di `venue.tscn`), `Grid`, `Ball`, `HUD/Toast`. `view/main.gd` fa solo il ciclo di gioco: tasti, servizio automatico, camera che scorre sul campo attivo.
+- `scenes/main.tscn` — nodi veri: `WorldEnvironment`, `Sun`, `Camera`, `Venue` (istanza di `venue.tscn`), `Grid`, `Ball`, `HUD/Toast`. `view/main.gd` fa solo il ciclo di gioco: tasti, servizio automatico, passa alla camera la palla e il centro del campo attivo.
+- Camera (`view/camera_rig.gd`, `CameraRig`): porta i due sistemi del prototipo `../../Sideout`, cioè le inquadrature di `Camera3D.js` come risorse `CameraPreset` (`view/camera_preset.gd`: posizione e punto guardato relativi al centro del campo, fov, `follow`, nota) nell'array `presets` del nodo `Camera`, e il seguire l'azione di `camera.js` (si sposta verso la palla e stringe sulle palle alte; parametri nel gruppo "Follow the action"). Scivola sul campo attivo quando cambia. Le inquadrature si modificano nell'Inspector. Tasti: `camera_next` (C), `camera_follow` (F), `camera_print` (K, scrive in console l'inquadratura attuale da incollare in un preset); rotella = distanza, trascinamento col tasto destro = orbita. `manual = true` la lascia ferma per le inquadrature scriptate dei giri. Predefinita: 5, 3/4 bilanciata (`preset_index` 4; `current` non si può usare, è già una proprietà di Camera3D).
 - `scenes/venue.tscn` + `view/venue_view.gd` (`@tool`) — tre istanze di `court.tscn` (`MainCourt`, `SideLeft`, `SideRight`); al caricamento dà a ciascuna il suo `Court` della logica (`bind()`, abbinato per `court_id`), che ne fissa anche la posizione, e stende la sabbia sotto tutto. Emette `active_changed` al cambio di campo.
 - `view/grid_view.gd` — griglia di 1 m sul campo attivo (tasto G), con `highlight()` per cella attuale, cella obiettivo e area di movimento.
-- Comandi nell'Input Map (`project.godot`, sezione `[input]`): `court_main`/`court_left`/`court_right` (1/2/3), `toggle_grid` (G), `cycle_difficulty` (V). Nuovi comandi vanno aggiunti lì, non letti come tasti nel codice.
+- Comandi nell'Input Map (`project.godot`, sezione `[input]`): `court_main`/`court_left`/`court_right` (1/2/3), `toggle_grid` (G), `cycle_difficulty` (V), `camera_next`/`camera_follow`/`camera_print` (C/F/K), `cycle_ball`/`cycle_gravity`/`cycle_serve` (B/P/T). Nuovi comandi vanno aggiunti lì, non letti come tasti nel codice.
 - `scenes/court.tscn` + `view/court_view.gd` (`@tool`) — disegna il campo dalla logica anche nell'editor. Le mesh sono figli *interni* (`INTERNAL_MODE_FRONT`), ricostruiti a ogni modifica e mai salvati nella scena; colori e misure sono `@export` regolabili dall'Inspector. Il centro del campo è la posizione del nodo.
 - `scenes/ball.tscn` + `view/ball_view.gd` — mesh della palla e segno di atterraggio come nodi della scena; lo script li muove leggendo `Ball`.
 
@@ -65,9 +68,18 @@ Il porting procede a tappe giocabili:
    - ✅ Rete (`logic/net_cloth.gd` + `view/net_view.gd`): concetti dal Net.js del prototipo `../../Sideout` (tiraggio dei nastri, catenaria se lenta, vento, urti, antenne sui nastri), ma con un modello a molle (membrana) invece del Verlet con vincoli: ~0,2 ms per passo invece di 5 ms, e stabile per le regole. I campi della venue hanno la rete in tessuto (`court.net`); `Court.net_cross_event` usa la superficie deformata (`net_plane_z`) e l'altezza reale del nastro (`net_top_y`); la palla che entra in rete la spinge (`NetCloth.impact`). Un `Court` senza tessuto resta la rete rigida del JS. Si simula solo la rete del campo attivo.
    - ✅ Linee (`logic/court_lines.gd` + `view/lines_view.gd`): nastri ancorati agli angoli, una catena di nodi per metro. Sotto ~7 m/s costanti la sabbia le tiene ferme; con raffiche più forti si sollevano, vibrano e scivolano, curvandosi di più a metà; quando il vento cala l'attrito le lascia dove sono (nel corso della partita le linee si spostano davvero). `kick()` pronto per i piedi dei giocatori (tappa 2). Regola: `Court.contains_local` (quindi `in_court`) sposta ogni confine dell'offset della sua linea in quel punto. Un `Court` senza `lines` resta con le linee fisse del JS.
    Decisioni dell'utente: correzione parziale della mira secondo la qualità del tocco; previsione esatta con il vento; rete e linee contano nelle regole; vento legato al campo e scalato dalla difficoltà.
+1c. ✅ Fisica della palla dal prototipo Sideout (`../../Sideout/Ball.js`), in `logic/ball.gd` (test in `tests/test_ball_physics.gd`):
+   - Gravità regolabile: `ball.gravity`, modi in `Consts.GRAVITY` (ARCADE 16 del JS, REALE 9,81), tasto P.
+   - Tre palloni (`Consts.BALLS`, 260/270/280 g, `use_ball`, tasto B): la massa scala resistenza dell'aria, vento, Magnus e flottante rispetto a `Consts.BALL_REF_MASS` (270 g, quello su cui è tarato il JS); la morbidezza riduce il rimbalzo.
+   - Magnus: rotazione vettoriale `omega_x/y/z` (rad/s) data dai colpi con `launch(..., topspin, sidespin)`; topspin fa scendere prima, backspin porta più lontano, sidespin curva (positivo = a destra del volo). Si smorza con `SPIN_DECAY`.
+   - Flottante Sideout (`launch(..., floater)`): scarti improvvisi a intervalli casuali, più forti con la velocità, spenti dalla rotazione; sostituisce il wobble del JS. Le direzioni vengono da `float_rng`, con seed al colpo: la previsione le rifà uguali.
+   - Sabbia: dopo il primo contatto (che decide il punto, `landed` una volta sola) la palla è morta ma `rolling`: rimbalza poco (~20 cm) e rotola 1,5–2 m.
+   - Un solo passo di volo (`_air_step`) per gioco e previsioni: `landing_point` è esatta (1e-9) con vento, rotazione, flottante, massa e gravità; la correzione della mira (`compensation`) copre tutte queste deviazioni; `height_crossing` dice a che altezza la palla passa un piano (il servizio automatico la usa per passare la rete con margine).
+   - Con i valori di default (gravità 16, pallone da 270 g, senza rotazione né flottante) la palla è quella del JS al miliardesimo (`test_ball.gd`).
+   - Servizio automatico: tasto T per scegliere il tipo (casuale, normale, in salto con topspin, float, a effetto); riga in basso nell'HUD con pallone, gravità e servizio. La palla ha due cuciture per vedere la rotazione.
 2. Un giocatore che si muove: `players`, `cellMove`, `cellApproach`; comandi nell'Input Map (tastiera + gamepad); giocatore provvisorio (capsula).
 3. I tocchi, ricostruendo lo shot lab: `aim`, `anchor`, `shots`, `humanControl`, mirino e ancora.
 4. La partita: `serve`, `match`, AI (oggi dentro `sensible-beach-volley.html`, da estrarre in un modulo), punteggio e HUD.
 5. L'aspetto: rig e animazioni dei giocatori, `sandWear`, sbuffi, audio, spalti e arbitri, camera definitiva.
 6. Il resto: rimappatura del gamepad, difficoltà, rifiniture.
-Da decidere: lo stile della camera (il JS usa una camera ortogonale dall'alto con la palla come sprite; in Godot la scena è 3D vera).
+Da decidere: quale inquadratura tenere. Ci sono le 6 di Sideout (broadcast dietro-squadra, laterale, tattica dall'alto, immersiva bassa, 3/4 bilanciata, dinamica), la classica dall'alto come nel JS e quella inclinata usata finora. Si provano con C, F e il mouse.

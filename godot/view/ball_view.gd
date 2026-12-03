@@ -13,13 +13,28 @@ var ball: Ball
 var wind: Wind
 
 @onready var land_mark: Node3D = $LandMark
+@onready var mesh: Node3D = $Mesh
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not ball:
 		return
 	position = Vector3(ball.x, ball.y + RADIUS, ball.z)
+	_turn(delta)
 	land_mark.visible = ball.live
 	if ball.live:
 		var lp := ball.landing_point(wind)
 		land_mark.global_position = Vector3(lp["x"], 0.02, lp["z"])
+
+
+## Turn the ball (its seams show it): by its spin vector when a shot gave
+## it one, by the JS cosmetic spin otherwise, rolling on the sand when dead.
+func _turn(delta: float) -> void:
+	var w := Vector3(ball.omega_x, ball.omega_y, ball.omega_z)
+	var across := Vector3(ball.vz, 0.0, -ball.vx)   # up × horizontal velocity
+	if ball.rolling and ball.y <= 0.001:
+		w = across / RADIUS   # rolls without slipping
+	elif w.length_squared() < 1e-6 and (ball.live or ball.rolling) and across.length_squared() > 1e-6:
+		w = across.normalized() * ball.spin_rate
+	if w.length_squared() > 1e-6:
+		mesh.rotate(w.normalized(), w.length() * delta)

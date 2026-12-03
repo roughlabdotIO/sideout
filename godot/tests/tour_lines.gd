@@ -31,7 +31,8 @@ func _process(_delta: float) -> bool:
 		Input.parse_input_event(ev)
 	if _frame == CLOSE_UP:
 		var court: Court = _main.venue_view.venue.active
-		var cam: Camera3D = _main.camera
+		var cam: CameraRig = _main.camera
+		cam.manual = true   # a scripted close-up: the rig lets go
 		cam.position = Vector3(court.center_x - 2.6, 1.3, court.center_z + 9.5)
 		cam.look_at(Vector3(court.center_x - 4.0, 0.0, court.center_z - 1.0))
 	return _frame >= END

@@ -87,6 +87,28 @@ const WIND_PROFILES := {
 	"side-right": {"direction_deg": 185.0, "speed": 4.0, "gustiness": 0.45, "veer_deg": 25.0},
 }
 
+## Balls (from the Sideout prototype, ../../Sideout/Ball.js): same official
+## size, weight within the FIVB range (260-280 g). Mass scales how much the
+## air moves the ball (drag, wind, spin curve, float) against BALL_REF_MASS,
+## the ball the JS version's air drag was tuned on. softness: 0 hardest,
+## 1 softest; a softer ball bounces less on the sand (and, later, gives
+## more on a touch).
+const BALL_REF_MASS := 0.270
+const BALLS := [
+	{"label": "Mikasa — leggero", "mass": 0.260, "softness": 0.2},
+	{"label": "Copaya — intermedio", "mass": 0.270, "softness": 1.0},
+	{"label": "Wilson — pesante", "mass": 0.280, "softness": 0.6},
+]
+const BALL_DEFAULT := 1
+
+## Gravity modes: the JS game's quick arcade gravity, or the real one
+## (longer hang time, slower rallies).
+const GRAVITY_ORDER := ["arcade", "real"]
+const GRAVITY := {
+	"arcade": {"label": "ARCADE", "g": 16.0},
+	"real": {"label": "REALE", "g": 9.81},
+}
+
 ## Standard local spawn positions [USA-1, USA-2, SWE-1, SWE-2] as [x, z].
 const PLAYER_HOMES_LOCAL := [
 	[-2.0, 5.2],

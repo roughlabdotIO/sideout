@@ -10,6 +10,14 @@ material = SubResource("ball_mat")
 radius = 0.2
 height = 0.4
 
+[sub_resource type="StandardMaterial3D" id="seam_mat"]
+albedo_color = Color(0.1, 0.25, 0.75, 1)
+
+[sub_resource type="TorusMesh" id="seam_mesh"]
+material = SubResource("seam_mat")
+inner_radius = 0.19
+outer_radius = 0.208
+
 [sub_resource type="StandardMaterial3D" id="mark_mat"]
 albedo_color = Color(1, 0.3, 0.2, 1)
 
@@ -23,6 +31,13 @@ script = ExtResource("1")
 
 [node name="Mesh" type="MeshInstance3D" parent="."]
 mesh = SubResource("ball_mesh")
+
+[node name="Seam" type="MeshInstance3D" parent="Mesh"]
+mesh = SubResource("seam_mesh")
+
+[node name="Seam2" type="MeshInstance3D" parent="Mesh"]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0)
+mesh = SubResource("seam_mesh")
 
 [node name="LandMark" type="MeshInstance3D" parent="."]
 top_level = true

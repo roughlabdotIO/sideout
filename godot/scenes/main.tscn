@@ -5,6 +5,80 @@
 [ext_resource type="PackedScene" path="res://scenes/ball.tscn" id="3"]
 [ext_resource type="Script" path="res://view/grid_view.gd" id="4"]
 [ext_resource type="Script" path="res://view/wind_indicator.gd" id="5"]
+[ext_resource type="Script" path="res://view/camera_preset.gd" id="6"]
+[ext_resource type="Script" path="res://view/camera_rig.gd" id="7"]
+
+[sub_resource type="Resource" id="cam1"]
+script = ExtResource("6")
+name = "Broadcast dietro-squadra"
+position = Vector3(0, 2.4, 11)
+target = Vector3(0, 1.3, 0)
+fov = 50.0
+follow = false
+note = "Stile Gaelco/TV: immersivo, buona lettura della profondità verso la rete. (Sideout)"
+
+[sub_resource type="Resource" id="cam2"]
+script = ExtResource("6")
+name = "Laterale completa"
+position = Vector3(-12.74, 4.21, 0.9)
+target = Vector3(0, 1.3, 0)
+fov = 50.0
+follow = false
+note = "Rete verticale, entrambi i campi visibili: tattica, non perdi mai la palla. (Sideout)"
+
+[sub_resource type="Resource" id="cam3"]
+script = ExtResource("6")
+name = "Tattica dall'alto"
+position = Vector3(0, 14, 6)
+target = Vector3(0, 0, 0)
+fov = 40.0
+follow = false
+note = "Quasi dall'alto: posizionamento preciso, stile arcade competitivo. (Sideout)"
+
+[sub_resource type="Resource" id="cam4"]
+script = ExtResource("6")
+name = "Immersiva bassa"
+position = Vector3(0, 1.7, 6)
+target = Vector3(0, 1.4, 0)
+fov = 60.0
+follow = false
+note = "Quasi soggettiva dietro il giocatore: adrenalina, poca visione d'insieme. (Sideout)"
+
+[sub_resource type="Resource" id="cam5"]
+script = ExtResource("6")
+name = "3/4 bilanciata"
+position = Vector3(0, 7, 9)
+target = Vector3(0, 1, 0)
+fov = 50.0
+follow = false
+note = "Via di mezzo tra broadcast e tattica: buon default, equilibrio profondità/visione d'insieme. (Sideout)"
+
+[sub_resource type="Resource" id="cam6"]
+script = ExtResource("6")
+name = "Dinamica"
+position = Vector3(0, 3.2, 10)
+target = Vector3(0, 1.2, 0)
+fov = 55.0
+follow = true
+note = "Segue l'azione: si sposta verso la palla e stringe sulle palle alte, come la camera del prototipo 2D. (Sideout)"
+
+[sub_resource type="Resource" id="cam7"]
+script = ExtResource("6")
+name = "Classica dall'alto"
+position = Vector3(0, 60, 0.5)
+target = Vector3(0, 0, 0)
+fov = 19.0
+follow = false
+note = "Come la versione browser: vista dall'alto stile Sensible Soccer."
+
+[sub_resource type="Resource" id="cam8"]
+script = ExtResource("6")
+name = "Inclinata"
+position = Vector3(0, 17, 17)
+target = Vector3(0, 0, 0.5)
+fov = 40.0
+follow = false
+note = "La camera usata finora nel porting."
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -23,10 +97,10 @@ environment = SubResource("env")
 rotation = Vector3(-0.9599, 0.6109, 0)
 shadow_enabled = true
 
-[node name="Camera3D" type="Camera3D" parent="."]
-position = Vector3(0, 17, 17)
-rotation = Vector3(-0.8004, 0, 0)
-fov = 40.0
+[node name="Camera" type="Camera3D" parent="."]
+script = ExtResource("7")
+presets = Array[ExtResource("6")]([SubResource("cam1"), SubResource("cam2"), SubResource("cam3"), SubResource("cam4"), SubResource("cam5"), SubResource("cam6"), SubResource("cam7"), SubResource("cam8")])
+preset_index = 4
 
 [node name="Venue" parent="." instance=ExtResource("2")]
 
@@ -48,6 +122,19 @@ theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 28
 horizontal_alignment = 1
+
+[node name="BallInfo" type="Label" parent="HUD"]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -44.0
+offset_right = 1000.0
+offset_bottom = -12.0
+grow_vertical = 0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 18
 
 [node name="Wind" type="Control" parent="HUD"]
 layout_mode = 3
