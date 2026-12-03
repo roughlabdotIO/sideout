@@ -76,8 +76,8 @@ PRESS SPACE TO SERVE</div>
 <div id="help">
   MOVE: ARROWS/WASD<br>SHIFT = SPRINT<br><br>
   SERVE: <b>Z</b>/<b>ZZ</b>/<b>ZZZ</b><br>FLOAT · JUMP FLOAT · JUMP SPIN<br><b>C</b>: SKYBALL<br>HOLD <b>A</b> TO HIT<br><br>
-  RALLY: NEAR RING = CLEAN<br><b>Z</b>/<b>X</b>/SPACE HOOK<br>ARROWS AIM RETURN<br>OUTSIDE = DIRTY<br><b>C</b>: ATTACK<br><br>
-  <b>1/2/3</b>: COURT · P: PAD<br><b>G</b>: GRID 1m
+  RALLY: <b>Z</b>/<b>X</b>/SPACE HOOK THE BALL<br>ANCHOR <b style="color:#7bff6e">GREEN</b> = CLEAN<br><b style="color:#ffa53a">ORANGE</b> = TIGHT · <b style="color:#ff4d4d">RED</b> = AT THE LIMIT<br>ARROWS AIM RETURN<br><b>C</b>: ATTACK<br><br>
+  <b>1/2/3</b>: COURT · P: PAD<br><b>G</b>: GRID 1m · <b>V</b>: DIFFICULTY
 </div>
 <div id="toast"></div>
 <div id="servebox">
@@ -111,6 +111,7 @@ import {
   PLAYER_SPEED, HIT_RADIUS, REACH_GROUND, WINDUP,
 } from './js/logic/players.js';
 import { createShots } from './js/logic/shots.js';
+import { cycleDifficulty, DIFFICULTY } from './js/logic/anchor.js';
 import { updateHumanControl } from './js/logic/humanControl.js';
 import {
   SERVE_TYPE, SERVE_LABELS,
@@ -305,6 +306,11 @@ addEventListener('keydown',e=>{
     const ids=['main','side-left','side-right'];
     const idx=+(e.code.replace('Digit',''))-1;
     if(ids[idx])switchCourt(ids[idx]);
+    return;
+  }
+  if(!e.repeat&&e.code==='KeyV'){
+    const lv=cycleDifficulty();
+    showToast('DIFFICULTY: '+DIFFICULTY[lv].label,1600);
     return;
   }
   if(!e.repeat&&e.code==='KeyG'){
@@ -620,7 +626,7 @@ const SHOT_SOUNDS={
   drop:   [520,0.05,'triangle',0.07],
 };
 const shots=createShots({
-  ball, players, venue,
+  ball, players, venue, isHuman:(p)=>p===humanPlayer(),
   touch: registerTouch,
   hit: hitBall,
   fx:{

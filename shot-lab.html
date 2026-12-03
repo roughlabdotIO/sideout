@@ -62,6 +62,9 @@
   <div class="row"><b>Invio</b> rilancia · <b>R</b> giocatore a casa</div>
   <div class="row"><b>T</b> lancio automatico: <span id="autoState" class="toggle off">OFF</span></div>
   <div class="row"><b>I</b> colpisce l'AI: <span id="aiState" class="toggle off">OFF</span></div>
+  <div class="row"><b>V</b> difficoltà: <span id="diffState" class="toggle">NORMALE</span></div>
+  <div class="row">Ancora sul pallone: <b style="color:#7bff6e">verde</b> comoda · <b style="color:#ffa53a">arancione</b> scende ·
+    <b style="color:#ff4d4d">rossa</b> al limite. Premi il tasto del tocco presto, quando è verde.</div>
 
   <h2>COLPI PROVATI</h2>
   <div id="checks"></div>
@@ -82,6 +85,7 @@ import {
   PLAYER_SPEED, HIT_RADIUS, REACH_GROUND, WINDUP,
 } from './js/logic/players.js';
 import { createShots } from './js/logic/shots.js';
+import { cycleDifficulty, getDifficulty, DIFFICULTY } from './js/logic/anchor.js';
 import { updateHumanControl } from './js/logic/humanControl.js';
 // ---------- view ----------
 import { makeTex, flatPlane } from './js/view/textures.js';
@@ -185,6 +189,7 @@ const SHOT_SOUNDS = {
 const SHOT_NAMES = {
   free: 'FREE BALL', recv: 'BAGHER DI RICEZIONE', dig: 'DIFESA (PALLA FORTE)', bumpctrl: 'BAGHER CONTROLLATO',
   ovdig: 'PALLEGGIO SU PALLA FORTE', bumpset: 'ALZATA IN BAGHER', set: 'ALZATA (PALLEGGIO)', dive: 'TUFFO', spike: 'SCHIACCIATA',
+  shank: 'PALLA SBAGLIATA (ANCORA AL LIMITE)',
   'ai-free': 'AI · FREE BALL', 'ai-recv': 'AI · RICEZIONE', 'ai-dig': 'AI · DIFESA', 'ai-shank': 'AI · PALLA SBAGLIATA',
   'ai-dump': 'AI · PALLONETTO DI SECONDA', 'ai-set': 'AI · ALZATA', 'ai-drop': 'AI · PALLA CORTA', 'ai-spike': 'AI · SCHIACCIATA',
 };
@@ -204,7 +209,7 @@ function labTouch(p) {
   return true;
 }
 const shots = createShots({
-  ball, players, venue, touch: labTouch, hit: hitBall,
+  ball, players, venue, touch: labTouch, hit: hitBall, isHuman: (p) => p === player && !aiMode,
   fx: {
     puff: sandPuff,
     hitstop: (t) => { hitstop = Math.max(hitstop, t); },
@@ -273,6 +278,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Enter') launchFeed();
   if (e.code === 'KeyT') { autoFeed = !autoFeed; renderToggles(); }
   if (e.code === 'KeyI') { aiMode = !aiMode; renderToggles(); }
+  if (e.code === 'KeyV') { cycleDifficulty(); renderToggles(); }
   if (e.code === 'KeyR') {
     player.x = player.home.x; player.z = player.home.z; player.vx = player.vz = 0;
     player.aim = null; player.approach = null; player.swingQueued = false;
@@ -341,7 +347,9 @@ function showShot(name) {
   done.add(name); renderChecks();
   shotEl.firstChild.textContent = SHOT_NAMES[name] || name;
   const ch = player.wAim && name !== 'dive' && name !== 'spike' && !name.startsWith('ai-') ? player.wAim.charge : null;
-  shotEl.querySelector('small').textContent = 'tocco ' + touches + ' · qualità ' + Math.round(ball.chainQ * 100) + '%'
+  const grade = player.wAim?.grade && !name.startsWith('ai-') && name !== 'dive' && name !== 'spike'
+    ? ' · ancora ' + { green: 'verde', orange: 'arancione', red: 'rossa' }[player.wAim.grade] : '';
+  shotEl.querySelector('small').textContent = 'tocco ' + touches + grade + ' · qualità ' + Math.round(ball.chainQ * 100) + '%'
     + (ch === null ? '' : ' · altezza ' + Math.round(ch * 100) + '%');
   qfill.style.width = Math.round(ball.chainQ * 100) + '%';
   qfill.style.background = ball.chainQ > 0.65 ? '#7bff6e' : ball.chainQ > 0.4 ? '#ffe14d' : '#ff5a5a';
@@ -356,6 +364,7 @@ function renderToggles() {
   const a = document.getElementById('autoState'), i = document.getElementById('aiState');
   a.textContent = autoFeed ? 'ON' : 'OFF'; a.className = 'toggle' + (autoFeed ? '' : ' off');
   i.textContent = aiMode ? 'ON' : 'OFF'; i.className = 'toggle' + (aiMode ? '' : ' off');
+  document.getElementById('diffState').textContent = DIFFICULTY[getDifficulty()].label;
 }
 function renderChecks() {
   document.getElementById('checks').innerHTML = Object.keys(SHOT_NAMES)

@@ -3,11 +3,11 @@ import { isOnCourtSide, courtSideAtZ } from './court.js';
 import { landingPoint, BALL_G } from './ball.js';
 
 // ============================================================
-// AIM — radar hook + natural run to intercept.
-// Pressing an action near the clean zone "hooks" the landing radar:
-// the body runs to the intercept point while the stick aims the
-// return cursor. Outside the zone the touch is still possible but
-// dirty (low quality). Dive on double-tap is unchanged.
+// AIM — hook the ball + natural run to intercept.
+// Pressing an action hooks the ball's anchor (js/logic/anchor.js): the
+// body runs to the intercept point while the stick aims the return
+// cursor. How good the touch can be is the anchor's grade at the moment
+// of the press (green / orange / red). Dive on double-tap is unchanged.
 // ============================================================
 
 /** Cursor speed while an arrow is held (world units / s). */
@@ -27,8 +27,6 @@ export function liftFor(charge) {
 
 /** Give up aiming after this long without a contact (s). */
 export const AIM_TIMEOUT = 3.5;
-/** Radius of the clean-hook zone around the intercept (world units). */
-export const CLEAN_ZONE = 2.35;
 /** How close to the moving intercept counts as "arrived" for planting. */
 const ARRIVE_DIST = 0.45;
 /** Ball this close to the body = clean touch, fire right away. */
@@ -91,13 +89,6 @@ export function interceptPoint(ball, mode = 'auto') {
   return { x: lp.x, z: lp.z, y: 0, t: lp.t };
 }
 
-/** True when `p` stands inside the clean hook zone for this ball/mode. */
-export function inCleanZone(p, ball, mode = 'auto') {
-  if (!ball.live) return false;
-  const ip = interceptPoint(ball, mode);
-  return Math.hypot(ip.x - p.x, ip.z - p.z) <= CLEAN_ZONE;
-}
-
 /** Default return-aim spot for this touch count. */
 function defaultAimTarget(p, ball, court, mode) {
   const n = teamTouches(p, ball);
@@ -111,12 +102,12 @@ function defaultAimTarget(p, ball, court, mode) {
 }
 
 /**
- * Hook the radar (clean) or commit a dirty attempt.
- * Sets `p.aim` with intercept tracking; body run is driven by aimMoveVelocity.
+ * Hook the ball: sets `p.aim` with intercept tracking; the body run is
+ * driven by aimMoveVelocity. The caller locks the anchor grade into
+ * `p.aim.grade` (see lockAnchor in js/logic/anchor.js).
  * @param {'bump'|'set'|'auto'} mode
- * @param {boolean} clean inside the clean zone at press time
  */
-export function startAim(p, ball, court, mode, clean = true) {
+export function startAim(p, ball, court, mode) {
   const tgt = defaultAimTarget(p, ball, court, mode);
   const ip = interceptPoint(ball, mode);
   p.aim = {
@@ -127,9 +118,8 @@ export function startAim(p, ball, court, mode, clean = true) {
     t: 0,
     charge: 0,
     holding: true,
-    /** Clean hook → full aim unlock; dirty → weak contact. */
-    clean: !!clean,
-    hooked: !!clean,
+    /** Anchor grade locked at the press: 'green' | 'orange' | 'red'. */
+    grade: 'green',
     /** Live intercept the body runs toward (updated each frame). */
     ix: ip.x,
     iz: ip.z,
@@ -157,8 +147,8 @@ export function tickTap(p, dt) {
 
 /**
  * Action button pressed on the sand.
- * - clean zone: hook radar, unlock aim, run to intercept;
- * - outside: dirty commit (still aims, but contact is punished);
+ * - ball coming: hook it, aim, run to intercept (the anchor grade at this
+ *   moment decides how good the touch can be);
  * - double tap in dive range: dive;
  * - second press while aiming: cancel.
  * @returns {'aim' | 'dive' | 'cancel' | 'none'}
@@ -172,8 +162,7 @@ export function pressAction(p, ball, court, mode) {
   }
   if (p.aim) { p.aim = null; return 'cancel'; }
   if (!ballComingTo(p, ball, court)) return 'none';
-  const clean = inCleanZone(p, ball, mode);
-  startAim(p, ball, court, mode, clean);
+  startAim(p, ball, court, mode);
   return 'aim';
 }
 
@@ -231,7 +220,7 @@ export function aimMoveVelocity(p, ball) {
 
 /**
  * One frame of aiming: stick moves only the return cursor; contact when
- * the ball reaches the player. Dirty aims keep the cursor but mark wAim.
+ * the ball reaches the player. The anchor grade travels with wAim.
  * @param {boolean} held the button that opened the aim is still down
  * @returns {'contact' | 'cancel' | null}
  */
@@ -264,7 +253,7 @@ export function stepAim(p, ball, court, mx, mz, dt, held = false) {
     p.windup = WINDUP; p.wKind = 'human'; p.wMode = a.mode;
     p.wAim = {
       x: a.x, z: a.z, charge: a.charge,
-      clean: a.clean, dirty: !a.clean,
+      grade: a.grade,
     };
     p.wmx = 0; p.wmz = 0;
     p.aim = null;

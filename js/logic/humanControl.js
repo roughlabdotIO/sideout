@@ -4,6 +4,7 @@ import {
 } from './players.js';
 import { pressAction, stepAim, aimMoveVelocity, tickTap, attackPoint } from './aim.js';
 import { landingPoint } from './ball.js';
+import { lockAnchor } from './anchor.js';
 
 // ============================================================
 // HUMAN CONTROL — what the player's buttons do, shared by the
@@ -13,7 +14,8 @@ import { landingPoint } from './ball.js';
 //   arrows        run (forward) · shuffle sideways · backpedal (turns and runs if held)
 //                 · while hooked: aim the return cursor only (body runs to intercept)
 //   SPRINT held   sideways in a profile run, backward turning at once
-//   BUMP/SET/AUTO hook near intercept (clean) or dirty commit · double tap = dive
+//   BUMP/SET/AUTO hook the ball: the anchor grade (green / orange / red) at the
+//                 press decides how good the touch can be · double tap = dive
 //   ATTACK        three-step run-up (arrows: path, else toward the ball) and jump
 //                 · again in the air = spike
 //                 (pressed during the run-up: swings by itself at the right height)
@@ -95,7 +97,9 @@ export function updateHumanControl(p, input, dt, ctx) {
 
   const mode = input.bump ? 'bump' : input.set ? 'set' : 'auto';
   const r = pressAction(p, ball, court, mode);
-  if (r === 'dive') {
+  if (r === 'aim') {
+    p.aim.grade = lockAnchor(p, ball, mode);         // hooking early, on green, pays
+  } else if (r === 'dive') {
     startDive(p, landingPoint(ball));
     fx.dive(p);
   } else if (r === 'none') {

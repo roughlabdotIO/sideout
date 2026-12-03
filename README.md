@@ -49,6 +49,8 @@ Il gioco è la pagina iniziale (`http://localhost:8080/`), il laboratorio colpi 
 | `P` | Configurazione gamepad (con pad collegato) |
 | `Invio` | Nuova partita a fine match |
 
+**Ancora del pallone.** Quando l'AI (compagno o avversario) tocca la palla e la manda verso di te, mentre la palla sale si accende il radar: un mirino sul punto in cui la palla sarà giocabile, con un anello che si stringe man mano che il volo procede. Il colore è **verde** nella prima parte del volo, **arancione** quando la palla scende, **rosso** quando sta per arrivare (o se il punto è troppo lontano per arrivarci in tempo). Il colore che c'è quando premi il tasto del tocco decide com'è il tocco: verde pulito, arancione meno preciso con qualche errore, rosso al limite con errori frequenti. `V` cambia difficoltà (facile, normale, difficile): sposta le soglie dei colori, gli errori e il tempo di reazione degli avversari, che usano la stessa ancora.
+
 Supportato il gamepad tipo PlayStation (Gamepad API). Con `P` (o OPTIONS sul pad) si apre la **mappatura**: un pulsante a scelta per bagher, alzata, attacco, tasto intelligente/servizio e sprint, più la zona morta dello stick. La mappatura viene salvata nel browser e ritrovata alla riapertura; SHARE nel riepilogo ripristina i valori predefiniti. Il movimento resta su stick sinistro / croce direzionale. I pulsanti bagher, alzata e tasto intelligente tenuti premuti caricano l'altezza come da tastiera.
 
 ## Cosa c'è

@@ -3,6 +3,7 @@ import { isOnCourtSide, pickTargetLocal, targetToWorld } from './court.js';
 import { DOWN_TIME, HIT_RADIUS, REACH_GROUND, POSE_T, faceAngle } from './players.js';
 import { HARD_BALL_SPEED } from './ball.js';
 import { liftFor } from './aim.js';
+import { trackAnchor, gradeEffect } from './anchor.js';
 
 // ============================================================
 // SHOTS — every ball contact: human ground touches (bump, set,
@@ -24,13 +25,16 @@ function rnd(a) { return (Math.random() * 2 - 1) * a; }
  *   count the touch under the rules; false when it's a fault (point already awarded)
  * @param {(px:number,pz:number,tx:number,tz:number,vyUp:number,hard:boolean,power?:number,inherit?:number) => void} ctx.hit
  *   launch the ball (see launchBall)
+ * @param {(p: object) => boolean} [ctx.isHuman]
+ *   the player controlled by a person (their anchor is locked by the button,
+ *   every other player's by the AI reaction time)
  * @param {{ puff(x:number,z:number,n:number,pow:number):void, hitstop(t:number):void, sound(name:string):void, shot?(name:string, p:object):void }} ctx.fx
  *   feedback hooks; sound names: 'dive', 'shank', 'setDump', 'drop'.
  *   Optional `shot` names the executed shot: human 'free' | 'recv' | 'dig' |
  *   'bumpctrl' | 'ovdig' | 'bumpset' | 'set' | 'dive' | 'spike'; AI 'ai-free' |
  *   'ai-recv' | 'ai-dig' | 'ai-shank' | 'ai-dump' | 'ai-set' | 'ai-drop' | 'ai-spike'.
  */
-export function createShots({ ball, players, venue, touch, hit, fx }) {
+export function createShots({ ball, players, venue, touch, hit, fx, isHuman = () => false }) {
   const court = () => venue.active;
   const { wx, wz, lz, txFrom } = venue;
 
@@ -69,6 +73,21 @@ export function createShots({ ball, players, venue, touch, hit, fx }) {
   }
 
   /**
+   * A touch gone wrong (anchor at the limit): the ball flies off wild —
+   * short or long, wide, low arc — and the next touch starts from scratch.
+   */
+  function shank(p, human) {
+    p.poseKind = 'bump'; p.poseT = POSE_T.bump;
+    ball.chainQ = 0.15;
+    const tx = txFrom(p, rnd(4.2), -5.0, 5.0);
+    const tz = wz(p.side, 0.4 + Math.random() * (court().half + 1.5));
+    hitBy(p, tx, tz, 7 + rnd(2.5), false, 1, 0.25);
+    fx.puff(p.x, p.z, 5, 1.0);
+    fx.sound('shank');
+    fx.shot?.(human ? 'shank' : 'ai-shank', p);
+  }
+
+  /**
    * Human ground touch toward an aimed spot. The actual shot is resolved
    * from the button intent (`mode`: 'bump' | 'set' | 'auto') and the
    * incoming ball; touch quality sets how far the ball strays from `aim`.
@@ -78,19 +97,17 @@ export function createShots({ ball, players, venue, touch, hit, fx }) {
     const dist = Math.hypot(ball.x - p.x, ball.z - p.z);
     // forgiving near the body, harsh at the edge of the arms
     let q = Math.max(0.15, 1 - (dist / HIT_RADIUS) ** 2);
-    // pressed outside the clean intercept zone: late/off-balance commit
-    if (aim?.dirty || aim?.clean === false) {
-      q = Math.max(0.08, q * 0.32);
-      fx.puff(p.x, p.z, 5, 0.95);
-      fx.sound('shank');
-    }
+    // anchor grade locked at the press: green clean, orange less precise,
+    // red at the limit (and maybe a mistake)
+    const g = gradeEffect(aim?.grade ?? 'green', false);
+    q = Math.max(0.08, q * g.q);
     const ivx = ball.vx, ivz = ball.vz;
     const hsp = Math.hypot(ivx, ivz);
     if (!touch(p)) return;
     p.cool = 0.35;
     p.faceA = faceAngle(p, ball.x, ball.z);
-    const dirtyMul = (aim?.dirty || aim?.clean === false) ? 1.85 : 1;
-    const toAim = (errX, errZ) => ({ x: aim.x + rnd(errX * dirtyMul), z: aim.z + rnd(errZ * dirtyMul) });
+    if (ball.touches < 3 && Math.random() < g.err) { shank(p, true); ball.aftertouch = 0; return; }
+    const toAim = (errX, errZ) => ({ x: aim.x + rnd(errX * g.spread), z: aim.z + rnd(errZ * g.spread) });
     const lift = liftFor(aim.charge);   // held longer → higher arc, same landing spot
 
     // resolve the actual touch from button intent + ball state
@@ -185,7 +202,11 @@ export function createShots({ ball, players, venue, touch, hit, fx }) {
     const hspIn = Math.hypot(ivx, ivz);
     let q = Math.max(0.3, 1 - dist / HIT_RADIUS) * (0.75 + Math.random() * 0.25);
     q *= clamp(1 - (hspIn - HARD_BALL_SPEED) * 0.045, 0.55, 1);
+    // the AI's anchor grade, read after its reaction time
+    const g = gradeEffect(p.anchor?.grade ?? 'green', true);
+    q *= g.q;
     if (!touch(p)) return;
+    if (ball.touches < 3 && Math.random() < g.err) { p.cool = 0.5; shank(p, false); return; }
     p.cool = 0.5;
     p.faceA = faceAngle(p, ball.x, ball.z);
     const hard = hspIn > HARD_BALL_SPEED;
@@ -271,6 +292,7 @@ export function createShots({ ball, players, venue, touch, hit, fx }) {
 
   function stepActions(dt) {
     players.forEach(p => {
+      trackAnchor(p, ball, court(), dt, !isHuman(p));
       if (p.poseT > 0) p.poseT -= dt;
       if (p.windup > 0) {
         if (serveBlocks(p)) {

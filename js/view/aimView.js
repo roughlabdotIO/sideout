@@ -1,5 +1,5 @@
 import { makeTex, flatPlane } from './textures.js';
-import { CLEAN_ZONE, interceptPoint, ballComingTo, inCleanZone } from '../logic/aim.js';
+import { ballComingTo } from '../logic/aim.js';
 
 /** Dots drawn between the player and the cursor. */
 const TRAIL_DOTS = 6;
@@ -17,32 +17,57 @@ function reticleTex(color) {
   });
 }
 
-function ringTex(stroke, fill) {
-  return makeTex(64, 64, (g) => {
-    g.clearRect(0, 0, 64, 64);
-    g.beginPath(); g.arc(32, 32, 28, 0, Math.PI * 2);
-    if (fill) { g.fillStyle = fill; g.fill(); }
-    g.strokeStyle = stroke; g.lineWidth = 3; g.stroke();
-    g.beginPath(); g.arc(32, 32, 4, 0, Math.PI * 2);
-    g.fillStyle = stroke; g.fill();
+/** Anchor colours, one per grade (js/logic/anchor.js). */
+const ANCHOR_COLORS = { green: '#7bff6e', orange: '#ffa53a', red: '#ff4d4d' };
+
+/**
+ * Anchor marker: a ring with four ticks pointing in, like a sight on the
+ * ball's playable spot. `locked`: the grade is fixed (the ball is hooked),
+ * drawn as a filled centre and a thicker ring.
+ */
+function anchorTex(color, locked) {
+  return makeTex(32, 32, (g) => {
+    g.clearRect(0, 0, 32, 32);
+    g.strokeStyle = color; g.lineWidth = locked ? 4 : 2;
+    g.beginPath(); g.arc(16, 16, 11, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = color;
+    g.fillRect(15, 0, 2, 7); g.fillRect(15, 25, 2, 7); g.fillRect(0, 15, 7, 2); g.fillRect(25, 15, 7, 2);
+    if (locked) { g.beginPath(); g.arc(16, 16, 4, 0, Math.PI * 2); g.fill(); }
+    else { g.fillStyle = '#ffffff'; g.fillRect(15, 15, 2, 2); }
+    g.fillStyle = color;                              // soft halo in the same hue
+    g.globalAlpha = 0.16; g.beginPath(); g.arc(16, 16, 11, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
   });
 }
 
+/** Thin radar ring, closing in on the anchor as the flight goes by. */
+function radarTex(color) {
+  return makeTex(64, 64, (g) => {
+    g.clearRect(0, 0, 64, 64);
+    g.strokeStyle = color; g.lineWidth = 2;
+    g.setLineDash?.([6, 4]);
+    g.beginPath(); g.arc(32, 32, 29, 0, Math.PI * 2); g.stroke();
+  });
+}
+
+/** Radar ring size: this many times the anchor at the AI's touch, 1 at contact. */
+const RADAR_START = 2.6;
+
 /**
- * Aim cursor + intercept radar: cyan/yellow return reticle while hooked,
- * a soft ring for the clean zone around the intercept, and a marker on
- * the spot the body is running to.
+ * Aim cursor + ball anchor: the ANCHOR sits on the spot where the ball will
+ * be playable, coloured by its grade (green comfortable, orange tight, red
+ * at the limit) — live while the ball comes, locked once the player hooks
+ * it — and the cyan/yellow return reticle the stick moves while hooked.
  * @param {THREE.Scene} scene
  */
 export function createAimView(scene) {
   const texOwn = reticleTex('#5ee0ff');
   const texOpp = reticleTex('#ffe14d');
-  const texDirty = reticleTex('#ff7a5c');
+  const texDirty = reticleTex(ANCHOR_COLORS.red);
   const dotTex = makeTex(2, 2, (g) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, 2, 2); });
-  const zoneTexClean = ringTex('#5ee0ff', 'rgba(94,224,255,0.12)');
-  const zoneTexHot = ringTex('#7bff6e', 'rgba(123,255,110,0.18)');
-  const zoneTexDirty = ringTex('#ff7a5c', 'rgba(255,122,92,0.14)');
-  const interceptTex = ringTex('#ffffff', 'rgba(255,255,255,0.2)');
+  const anchorTexs = {};
+  for (const [grade, color] of Object.entries(ANCHOR_COLORS)) {
+    anchorTexs[grade] = { live: anchorTex(color, false), locked: anchorTex(color, true), radar: radarTex(color) };
+  }
 
   const reticle = flatPlane(1.1, 1.1, texOwn);
   reticle.position.y = 0.07; reticle.visible = false; scene.add(reticle);
@@ -53,10 +78,10 @@ export function createAimView(scene) {
     dots.push(d);
   }
 
-  const zone = flatPlane(1, 1, zoneTexClean);
-  zone.position.y = 0.04; zone.visible = false; scene.add(zone);
-  const intercept = flatPlane(0.55, 0.55, interceptTex);
-  intercept.position.y = 0.05; intercept.visible = false; scene.add(intercept);
+  const anchor = flatPlane(1, 1, anchorTexs.green.live);
+  anchor.position.y = 0.05; anchor.visible = false; scene.add(anchor);
+  const radar = flatPlane(1, 1, anchorTexs.green.radar);
+  radar.position.y = 0.048; radar.visible = false; scene.add(radar);
 
   // height charge bar beside the player: dark frame + fill growing left → right
   const solid = (c) => makeTex(2, 2, (g) => { g.fillStyle = c; g.fillRect(0, 0, 2, 2); });
@@ -72,7 +97,7 @@ export function createAimView(scene) {
      * @param {object[]} players
      * @param {object} [ball]
      * @param {object} [court]
-     * @param {object} [human] locked human player (for clean-zone preview)
+     * @param {object} [human] the human player (whose anchor is shown)
      */
     sync(players, ball = null, court = null, human = null) {
       const p = players.find((q) => q.aim);
@@ -80,37 +105,33 @@ export function createAimView(scene) {
       dots.forEach((d) => { d.visible = !!p; });
       barBg.visible = barFill.visible = !!p;
 
-      // clean-zone / intercept radar (preview or while hooked)
-      const preview = !p && human && ball && court && ballComingTo(human, ball, court);
-      const mode = p?.aim?.mode || 'auto';
-      let ix = 0, iz = 0, showZone = false, inside = false, dirty = false;
-      if (p?.aim) {
-        ix = p.aim.ix ?? p.x; iz = p.aim.iz ?? p.z;
-        showZone = true;
-        dirty = !p.aim.clean;
-        inside = true;
-      } else if (preview) {
-        const ip = interceptPoint(ball, mode);
-        ix = ip.x; iz = ip.z;
-        showZone = true;
-        inside = inCleanZone(human, ball, mode);
-      }
-      zone.visible = showZone;
-      intercept.visible = showZone;
-      if (showZone) {
-        zone.material.map = dirty ? zoneTexDirty : (inside ? zoneTexHot : zoneTexClean);
-        zone.material.needsUpdate = true;
-        const zs = (CLEAN_ZONE * 2) / 1; // plane base size 1
-        zone.scale.set(zs, zs, 1);
-        zone.position.set(ix, 0.04, iz);
-        intercept.position.set(ix, 0.05, iz);
-        const pulse = 1 + Math.sin(performance.now() * 0.008) * 0.08;
-        intercept.scale.set(0.55 * pulse, 0.55 * pulse, 1);
+      // the human's anchor on the incoming ball: live grade while it comes,
+      // locked (filled) once hooked; it pulses faster as it turns red
+      const an = human && ball && court && ballComingTo(human, ball, court) ? human.anchor : null;
+      anchor.visible = radar.visible = !!an;
+      if (an) {
+        const hooked = !!human.aim;
+        const grade = hooked ? (human.aim.grade ?? an.grade) : an.grade;
+        anchor.material.map = anchorTexs[grade][hooked ? 'locked' : 'live'];
+        anchor.material.needsUpdate = true;
+        const ax = hooked ? (human.aim.ix ?? an.x) : an.x, az = hooked ? (human.aim.iz ?? an.z) : an.z;
+        anchor.position.set(ax, 0.05, az);
+        const rate = grade === 'red' ? 0.02 : grade === 'orange' ? 0.012 : 0.006;
+        const s = 1.05 * (1 + Math.sin(performance.now() * rate) * (hooked ? 0.04 : 0.1));
+        anchor.scale.set(s, s, 1);
+        // radar: wide at the AI's touch, closing on the anchor as the ball
+        // flies; it stops where it was when the player hooked the ball
+        if (!hooked) radar.userData.phase = an.phase ?? 0;
+        const r = 1.05 * (RADAR_START - (RADAR_START - 1) * Math.min(1, radar.userData.phase ?? 0));
+        radar.material.map = anchorTexs[grade].radar;
+        radar.material.needsUpdate = true;
+        radar.position.set(ax, 0.048, az);
+        radar.scale.set(r, r, 1);
       }
 
       if (!p) return;
       const a = p.aim;
-      reticle.material.map = !a.clean ? texDirty : (a.side === p.side ? texOwn : texOpp);
+      reticle.material.map = a.grade === 'red' ? texDirty : (a.side === p.side ? texOwn : texOpp);
       reticle.material.needsUpdate = true;
       const pulse = a.charge >= 1 ? 0 : Math.sin(a.t * 10) * 0.08;
       const s = (1 + 0.45 * a.charge) * (1 + pulse);
