@@ -29,6 +29,9 @@ var grid: CourtGrid
 ## The net as a cloth that wind and hits deform (the venue's courts have
 ## one). Without it the net is rigid and straight, exactly as in the JS version.
 var net: NetCloth = null
+## The boundary tapes, which wind and feet can move (the venue's courts have
+## them). Without them the lines are fixed, exactly as in the JS version.
+var lines: CourtLines = null
 
 
 func _init(p_type: String, p_id: String, p_center_x := 0.0, p_center_z := 0.0) -> void:
@@ -59,9 +62,18 @@ func local_side_z(side: int, offset: float) -> float:
 	return center_z + side * offset
 
 
+## True when a court-local point is in (lines included, + a small margin).
+## With movable lines, each boundary is where its line really is there.
 func contains_local(lx: float, lz: float) -> bool:
-	return absf(lx) <= Consts.COURT_W / 2.0 + Consts.COURT_MARGIN \
-		and absf(lz) <= Consts.HALF + Consts.COURT_MARGIN
+	var hw := Consts.COURT_W / 2.0 + Consts.COURT_MARGIN
+	var hl := Consts.HALF + Consts.COURT_MARGIN
+	if not lines:
+		return absf(lx) <= hw and absf(lz) <= hl
+	var left := -hw - lines.offset_at(CourtLines.Side.LEFT, lz)
+	var right := hw + lines.offset_at(CourtLines.Side.RIGHT, lz)
+	var far := -hl - lines.offset_at(CourtLines.Side.FAR, lx)
+	var near := hl + lines.offset_at(CourtLines.Side.NEAR, lx)
+	return lx >= left and lx <= right and lz >= far and lz <= near
 
 
 func contains_world(x: float, z: float) -> bool:

@@ -15,6 +15,7 @@ godot --path godot --write-movie <scratchpad>/f.png --fixed-fps 60 --quit-after 
 godot --path godot -s res://tests/tour_venue.gd --write-movie <scratchpad>/f.png --fixed-fps 60   # giro guidato (griglia, campi laterali)
 godot --path godot -s res://tests/tour_wind.gd --write-movie <scratchpad>/f.png --fixed-fps 60    # vento e indicatore
 godot --path godot -s res://tests/tour_net.gd --write-movie <scratchpad>/f.png --fixed-fps 60     # rete da vicino con vento forte
+godot --path godot -s res://tests/tour_lines.gd --write-movie <scratchpad>/f.png --fixed-fps 60   # linea laterale da vicino con vento trasversale
 ```
 
 I giri guidati (`tests/tour_*.gd`) avviano la scena e simulano i tasti con `InputEventAction` a fotogrammi fissi: servono a guardare una funzione senza mani sulla tastiera. Ogni giro elenca in testa quali fotogrammi guardare.
@@ -58,11 +59,11 @@ Regole: ciò che è aspetto (colori, luci, camera, mesh) sta nei nodi e si regol
 Il porting procede a tappe giocabili:
 
 1. ✅ Basi del campo: `constants`, `court`, `grid`, `venue`, `ball` (logica testata) + campi, griglia, cambio campo.
-1b. Vento (nuovo, non nel JS) — in corso:
+1b. ✅ Vento (nuovo, non nel JS):
    - ✅ `logic/wind.gd`: vento per campo (`Consts.WIND_PROFILES`) × difficoltà (`Consts.DIFFICULTY`), raffiche e cambi di direzione deterministici (funzione di posizione e tempo, seed per partita). Indicatore nell'HUD.
    - ✅ Palla: la resistenza dell'aria agisce sulla velocità relativa all'aria (`Ball.step(..., wind_x, wind_z)`); `landing_point(wind)` simula il volo fotogramma per fotogramma ed è esatto (rete, wobble e aftertouch esclusi); `launch(..., wind, compensation)` corregge la mira in parte: 0 = il vento porta via la palla, 1 = atterra dove atterrerebbe in aria ferma. I colpi (tappa 3) daranno la correzione dalla qualità del tocco.
    - ✅ Rete (`logic/net_cloth.gd` + `view/net_view.gd`): concetti dal Net.js del prototipo `../../Sideout` (tiraggio dei nastri, catenaria se lenta, vento, urti, antenne sui nastri), ma con un modello a molle (membrana) invece del Verlet con vincoli: ~0,2 ms per passo invece di 5 ms, e stabile per le regole. I campi della venue hanno la rete in tessuto (`court.net`); `Court.net_cross_event` usa la superficie deformata (`net_plane_z`) e l'altezza reale del nastro (`net_top_y`); la palla che entra in rete la spinge (`NetCloth.impact`). Un `Court` senza tessuto resta la rete rigida del JS. Si simula solo la rete del campo attivo.
-   - Linee mobili con il vento, con effetto sulle regole: dentro/fuori valutato sulla linea spostata.
+   - ✅ Linee (`logic/court_lines.gd` + `view/lines_view.gd`): nastri ancorati agli angoli, una catena di nodi per metro. Sotto ~7 m/s costanti la sabbia le tiene ferme; con raffiche più forti si sollevano, vibrano e scivolano, curvandosi di più a metà; quando il vento cala l'attrito le lascia dove sono (nel corso della partita le linee si spostano davvero). `kick()` pronto per i piedi dei giocatori (tappa 2). Regola: `Court.contains_local` (quindi `in_court`) sposta ogni confine dell'offset della sua linea in quel punto. Un `Court` senza `lines` resta con le linee fisse del JS.
    Decisioni dell'utente: correzione parziale della mira secondo la qualità del tocco; previsione esatta con il vento; rete e linee contano nelle regole; vento legato al campo e scalato dalla difficoltà.
 2. Un giocatore che si muove: `players`, `cellMove`, `cellApproach`; comandi nell'Input Map (tastiera + gamepad); giocatore provvisorio (capsula).
 3. I tocchi, ricostruendo lo shot lab: `aim`, `anchor`, `shots`, `humanControl`, mirino e ancora.

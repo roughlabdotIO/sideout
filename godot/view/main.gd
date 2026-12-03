@@ -68,6 +68,7 @@ func _physics_process(delta: float) -> void:
 	wind.step(delta)
 	var active := venue_view.venue.active
 	active.net.step(delta, wind, active.center_x, active.center_z)
+	active.lines.step(delta, wind, active.center_x, active.center_z)
 	if not ball.live:
 		wait -= delta
 		if wait <= 0.0:

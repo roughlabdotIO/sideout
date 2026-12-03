@@ -1,8 +1,8 @@
 @tool
 class_name CourtView
 extends Node3D
-## Draws a court from the logic (logic/court.gd): sand, boundary lines,
-## posts, and the net through a NetView of the court's cloth. Runs in the
+## Draws a court from the logic (logic/court.gd): sand, boundary tapes (a
+## LinesView), posts, and the net (a NetView of the court's cloth). Runs in the
 ## editor too (@tool), so the court shows in the 3D
 ## view while editing; colors and sizes are tweaked from the Inspector.
 ## The court's center is this node's position: move the node, move the court.
@@ -44,6 +44,8 @@ var _bound := false
 var _root: Node3D
 ## Draws the net cloth (the court's, or one at rest for a court of its own).
 var net_view: NetView
+## Draws the boundary tapes.
+var lines_view: LinesView
 
 
 func _ready() -> void:
@@ -81,14 +83,13 @@ func _rebuild() -> void:
 	var sand := _box(Vector3(court.footprint_w, 0.1, court.footprint_l), sand_color)
 	sand.position.y = -0.05
 
-	# boundary lines, drawn inside the court
+	# boundary tapes (the court's movable lines, or straight ones of its own)
 	var hw := court.width / 2.0
-	var hl := court.half
-	var lw := line_width
-	_box(Vector3(court.width, 0.01, lw), line_color).position = Vector3(0, 0.005, -hl + lw / 2.0)
-	_box(Vector3(court.width, 0.01, lw), line_color).position = Vector3(0, 0.005, hl - lw / 2.0)
-	_box(Vector3(lw, 0.01, court.length), line_color).position = Vector3(-hw + lw / 2.0, 0.005, 0)
-	_box(Vector3(lw, 0.01, court.length), line_color).position = Vector3(hw - lw / 2.0, 0.005, 0)
+	lines_view = LinesView.new()
+	lines_view.color = line_color
+	lines_view.width = line_width
+	lines_view.lines = court.lines if court.lines else CourtLines.new(court.width, court.length)
+	_root.add_child(lines_view)
 
 	# posts where the net's cables end, and the net itself
 	for s in [-1, 1]:

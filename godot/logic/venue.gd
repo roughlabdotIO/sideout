@@ -21,6 +21,7 @@ func _init() -> void:
 	courts.append_array(sides)
 	for c in courts:
 		c.net = NetCloth.new(c.net_h, c.width)
+		c.lines = CourtLines.new(c.width, c.length)
 	active = main
 
 
