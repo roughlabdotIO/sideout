@@ -1,0 +1,75 @@
+class_name Consts
+extends RefCounted
+## LOGIC CONSTANTS — measures and rules of the game world.
+## Port of js/logic/constants.js. Pure data: no nodes, no rendering.
+## World units are meters; Y is up, the net runs along X at z = court.center_z.
+
+## Court dimensions and net height. Beach: 8×8 m per half.
+const COURT_W := 8.0
+const COURT_L := 16.0
+const HALF := COURT_L / 2.0
+const NET_H := 2.2
+
+## Positioning grid cell size (m): 8×8 cells per half.
+const GRID_CELL := 1.0
+
+## Playable court margin used by boundary checks.
+const COURT_MARGIN := 0.15
+
+## FIVB free zone around the court (min 3 m); the protection net sits at its outer edge.
+const FREE_ZONE := 3.0
+
+## Sand kept beyond the protection net.
+const SIDE_NET_BUFFER := 1.2
+
+## Extra sand added to a side court footprint: free zone + net + buffer, both sides.
+const SIDE_SCENE_PAD := 2.0 * (FREE_ZONE + SIDE_NET_BUFFER)
+
+## Team sides: USA plays the near half (+Z), Sweden the far half (−Z).
+const SIDE_USA := 1
+const SIDE_SWE := -1
+
+## Court role within a multi-court venue.
+const COURT_MAIN := "main"
+const COURT_SIDE := "side"
+
+## Rules and footprint per court type (footprint = sand + infrastructure, for layout).
+const COURT_RULES := {
+	COURT_MAIN: {
+		"playable": true,
+		"has_officials": true,
+		"footprint_w": 32.0,
+		"footprint_l": 38.0,
+	},
+	COURT_SIDE: {
+		"playable": true,
+		"has_officials": false,
+		"footprint_w": COURT_W + SIDE_SCENE_PAD,
+		"footprint_l": COURT_L + SIDE_SCENE_PAD,
+	},
+}
+
+## Gap between scene footprints of the venue courts.
+const SIDE_COURT_GAP := 6.0
+
+## Standard local spawn positions [USA-1, USA-2, SWE-1, SWE-2] as [x, z].
+const PLAYER_HOMES_LOCAL := [
+	[-2.0, 5.2],
+	[2.0, 5.2],
+	[-2.0, -5.2],
+	[2.0, -5.2],
+]
+
+
+## World X center of a side court, given the main court and the flank (-1 | 1).
+static func side_court_center_x(flank: int, main_court: Court) -> float:
+	return flank * (
+		main_court.footprint_w / 2.0
+		+ SIDE_COURT_GAP
+		+ COURT_RULES[COURT_SIDE]["footprint_w"] / 2.0
+	)
+
+
+## Half-extents of the protection net perimeter (outer edge of the free zone).
+static func protection_net_half_extents() -> Dictionary:
+	return {"half_w": COURT_W / 2.0 + FREE_ZONE, "half_l": COURT_L / 2.0 + FREE_ZONE}

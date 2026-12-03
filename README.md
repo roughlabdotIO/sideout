@@ -104,6 +104,18 @@ js/
 
 **Regola:** `logic/` non importa mai da `view/`. La grafica legge lo stato della logica e lo disegna (`createXView(scene, stato)` + `sync()`), quindi la logica si può far girare e testare senza browser.
 
+## Versione Godot (in corso)
+
+In `godot/` c'è il porting in **Godot 4.7** (GDScript, 3D). Per ora contiene la fisica della palla e il campo, con una scena di prova in cui la palla viene servita da una metà all'altra.
+
+```bash
+godot --path godot                                         # avvia la scena
+godot --headless --path godot --import                     # prima volta: importa il progetto
+godot --headless --path godot -s res://tests/run_tests.gd  # test
+```
+
+I test confrontano la logica portata con questa versione JS: `tools/golden/*.mjs` esegue i moduli di `js/logic/` e salva i risultati in `godot/tests/golden/`. Regole e stato del porting sono in [godot/CLAUDE.md](godot/CLAUDE.md).
+
 ## Prossimi passi
 
 - Focus sui colpi (direzione e qualità della schiacciata, mirino in aria).

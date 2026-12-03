@@ -1,0 +1,4 @@
+# Godot cache and editor state (rebuilt on import)
+.godot/
+# export output
+/build/
