@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://view/ball_view.gd" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="ball_mat"]
+albedo_color = Color(1, 0.95, 0.3, 1)
+
+[sub_resource type="SphereMesh" id="ball_mesh"]
+material = SubResource("ball_mat")
+radius = 0.2
+height = 0.4
+
+[sub_resource type="StandardMaterial3D" id="mark_mat"]
+albedo_color = Color(1, 0.3, 0.2, 1)
+
+[sub_resource type="TorusMesh" id="mark_mesh"]
+material = SubResource("mark_mat")
+inner_radius = 0.25
+outer_radius = 0.32
+
+[node name="Ball" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+mesh = SubResource("ball_mesh")
+
+[node name="LandMark" type="MeshInstance3D" parent="."]
+top_level = true
+visible = false
+mesh = SubResource("mark_mesh")

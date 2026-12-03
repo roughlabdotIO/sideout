@@ -38,7 +38,11 @@ Il disco C: ha poco spazio: i fotogrammi vanno nello scratchpad e vanno cancella
 
 ## Scene
 
-Le scene semplici si possono scrivere a mano; per ora la grafica è costruita in codice (`view/main.gd`). Le scene complesse (rig dei giocatori, animazioni) si montano nell'editor: non riscrivere a mano `.tscn` salvati dall'editor, e non toccare gli `uid`. I file `.gd.uid` vanno committati.
+- `scenes/main.tscn` — nodi veri: `WorldEnvironment`, `Sun`, `Camera3D`, istanze di `court.tscn` e `ball.tscn`. `view/main.gd` fa solo il ciclo di gioco.
+- `scenes/court.tscn` + `view/court_view.gd` (`@tool`) — disegna il campo dalla logica anche nell'editor. Le mesh sono figli *interni* (`INTERNAL_MODE_FRONT`), ricostruiti a ogni modifica e mai salvati nella scena; colori e misure sono `@export` regolabili dall'Inspector. Il centro del campo è la posizione del nodo.
+- `scenes/ball.tscn` + `view/ball_view.gd` — mesh della palla e segno di atterraggio come nodi della scena; lo script li muove leggendo `Ball`.
+
+Regole: ciò che è aspetto (colori, luci, camera, mesh) sta nei nodi e si regola nell'editor; ciò che deriva dalle misure della logica si genera da script `@tool`. Il ciclo di gioco non è mai `@tool`. Le scene complesse (rig dei giocatori, animazioni) si montano nell'editor: non riscrivere a mano `.tscn` salvati dall'editor, modificarli con cautela e non toccare gli `uid`. Se l'editor è aperto mentre modifico un `.tscn`, l'utente deve ricaricare la scena senza salvare la sua copia. I file `.gd.uid` vanno committati.
 
 ## Stato
 
