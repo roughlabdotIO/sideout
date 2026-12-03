@@ -26,6 +26,9 @@ var footprint_w: float
 var footprint_l: float
 ## Meter-cell positioning grid over this court.
 var grid: CourtGrid
+## The net as a cloth that wind and hits deform (the venue's courts have
+## one). Without it the net is rigid and straight, exactly as in the JS version.
+var net: NetCloth = null
 
 
 func _init(p_type: String, p_id: String, p_center_x := 0.0, p_center_z := 0.0) -> void:
@@ -103,24 +106,43 @@ static func clamp_player_on_court(p: Object, court: Court) -> void:
 	p.z = court.local_side_z(p.side, clampf(depth, 0.55, court.half + 1.2))
 
 
-## Ball crossing the net line of the court this frame.
+## World Z of the net surface at world x and height y: the net line, plus
+## the cloth's bulge when the court has one.
+func net_plane_z(x: float, y: float) -> float:
+	if net:
+		return center_z + net.surface_z(x - center_x, y)
+	return center_z
+
+
+## Height of the top of the net at world x: the cloth's tape where it really
+## is (sagging, pushed by the wind), or the rule height on a rigid net.
+func net_top_y(x: float) -> float:
+	if net:
+		return net.top_y(x - center_x)
+	return net_h
+
+
+## Ball crossing the net surface of the court this frame (on a cloth net:
+## the deformed surface and the real height of the tape there).
 ## Returns null when there is no crossing or the ball clears the net, else
 ## {h_at, blocked, tape_clip}: blocked = passes outside the antennas (dies on
 ## the hitter's side); otherwise below the top of the net: tape_clip = grazes
 ## the band, else into the net.
 static func net_cross_event(prev_z: float, z: float, ball_x: float, ball_y: float,
 		ball_vy: float, dt: float, court: Court) -> Variant:
-	var prev_rel := prev_z - court.center_z
-	var cur_rel := z - court.center_z
+	var plane := court.net_plane_z(ball_x, ball_y)
+	var prev_rel := prev_z - plane
+	var cur_rel := z - plane
 	if signf(prev_rel) == signf(cur_rel) or prev_rel == 0.0:
 		return null
 	var t := absf(prev_rel) / (absf(prev_rel) + absf(cur_rel))
 	var h_at := ball_y - ball_vy * dt * (1.0 - t)
 	if absf(ball_x - court.center_x) >= court.width / 2.0 + 0.4:
 		return {"h_at": h_at, "blocked": true, "tape_clip": false}
-	if h_at >= court.net_h:
+	var top := court.net_top_y(ball_x)
+	if h_at >= top:
 		return null   # clears the net
-	return {"h_at": h_at, "blocked": false, "tape_clip": h_at > court.net_h - 0.22}
+	return {"h_at": h_at, "blocked": false, "tape_clip": h_at > top - 0.22}
 
 
 ## Random target in the opponent half, court-local: {x, z}.

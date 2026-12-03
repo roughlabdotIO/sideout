@@ -10,6 +10,16 @@ const COURT_L := 16.0
 const HALF := COURT_L / 2.0
 const NET_H := 2.2
 
+## Net build (logic/net_cloth.gd): the netting is NET_MESH_H tall below the
+## top tape and runs NET_SIDE_MARGIN past each antenna; its cables run to the
+## poles, NET_POLE_OFFSET outside the sidelines.
+const NET_MESH_H := 1.0
+const NET_SIDE_MARGIN := 0.4
+const NET_POLE_OFFSET := 0.9
+## Antennas on the sidelines: official length, and how far above the tape.
+const ANTENNA_LEN := 1.8
+const ANTENNA_ABOVE := 0.8
+
 ## Positioning grid cell size (m): 8×8 cells per half.
 const GRID_CELL := 1.0
 

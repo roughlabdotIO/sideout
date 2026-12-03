@@ -1,8 +1,9 @@
 @tool
 class_name CourtView
 extends Node3D
-## Draws a court from the logic (logic/court.gd): sand, boundary lines, net
-## and posts. Runs in the editor too (@tool), so the court shows in the 3D
+## Draws a court from the logic (logic/court.gd): sand, boundary lines,
+## posts, and the net through a NetView of the court's cloth. Runs in the
+## editor too (@tool), so the court shows in the 3D
 ## view while editing; colors and sizes are tweaked from the Inspector.
 ## The court's center is this node's position: move the node, move the court.
 ## The meshes are internal children, rebuilt from the logic and never saved
@@ -23,10 +24,6 @@ extends Node3D
 	set(v):
 		line_color = v
 		_rebuild()
-@export var net_color := Color(0.1, 0.1, 0.1, 0.45):
-	set(v):
-		net_color = v
-		_rebuild()
 @export var post_color := Color(0.85, 0.2, 0.2):
 	set(v):
 		post_color = v
@@ -38,16 +35,6 @@ extends Node3D
 	set(v):
 		line_width = v
 		_rebuild()
-## Height of the net mesh below the tape (m).
-@export_range(0.5, 1.2, 0.05) var net_band := 0.9:
-	set(v):
-		net_band = v
-		_rebuild()
-## Posts distance outside the sidelines (m).
-@export_range(0.5, 1.5, 0.05) var post_offset := 0.9:
-	set(v):
-		post_offset = v
-		_rebuild()
 
 ## The logic court this node draws: its own, built from the node's position,
 ## or one handed over by bind() (the venue's).
@@ -55,6 +42,8 @@ var court: Court
 
 var _bound := false
 var _root: Node3D
+## Draws the net cloth (the court's, or one at rest for a court of its own).
+var net_view: NetView
 
 
 func _ready() -> void:
@@ -101,16 +90,16 @@ func _rebuild() -> void:
 	_box(Vector3(lw, 0.01, court.length), line_color).position = Vector3(-hw + lw / 2.0, 0.005, 0)
 	_box(Vector3(lw, 0.01, court.length), line_color).position = Vector3(hw - lw / 2.0, 0.005, 0)
 
-	# net: mesh band below the tape, white tape on top, posts outside the court
-	var span := court.width + 2.0 * post_offset
-	_box(Vector3(span, net_band, 0.02), net_color).position = Vector3(0, court.net_h - net_band / 2.0, 0)
-	_box(Vector3(span, 0.07, 0.03), Color.WHITE).position = Vector3(0, court.net_h - 0.035, 0)
+	# posts where the net's cables end, and the net itself
 	for s in [-1, 1]:
 		var post := CylinderMesh.new()
 		post.top_radius = 0.06
 		post.bottom_radius = 0.06
 		post.height = court.net_h + 0.3
-		_mesh(post, post_color).position = Vector3(s * (hw + post_offset), post.height / 2.0, 0)
+		_mesh(post, post_color).position = Vector3(s * (hw + Consts.NET_POLE_OFFSET), post.height / 2.0, 0)
+	net_view = NetView.new()
+	net_view.cloth = court.net if court.net else NetCloth.new(court.net_h, court.width)
+	_root.add_child(net_view)
 
 
 func _box(size: Vector3, color: Color) -> MeshInstance3D:

@@ -255,6 +255,9 @@ func step(dt: float, court: Court, steer := 0.0, wind_x := 0.0, wind_z := 0.0) -
 		serve_flight = false
 
 	var net_evt: Variant = Court.net_cross_event(prev_z, z, x, y, vy, dt, court)
+	if net_evt and court.net:
+		# the hit moves the cloth (before the ball loses its speed)
+		court.net.impact(x - court.center_x, net_evt["h_at"], vx, vy, vz)
 	if net_evt:
 		if net_evt["tape_clip"]:
 			# NET CORD: clipped the tape — the ball is LIVE (beach rule):
@@ -269,7 +272,9 @@ func step(dt: float, court: Court, steer := 0.0, wind_x := 0.0, wind_z := 0.0) -
 			ev["net"] = "tape"
 		else:
 			# into the body of the net (or outside the antennas): dies on the hitter's side
-			z = court.center_z + prev_rel * 0.15 + signf(prev_rel) * 0.12
+			var plane := court.net_plane_z(x, y)
+			var rel := prev_z - plane
+			z = plane + rel * 0.15 + signf(rel) * 0.12
 			vz *= -0.25
 			vx *= 0.5
 			vy = minf(vy, 0.0)

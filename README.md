@@ -106,7 +106,7 @@ js/
 
 ## Versione Godot (in corso)
 
-In `godot/` c'è il porting in **Godot 4.7** (GDScript, 3D). Per ora contiene la fisica della palla, i tre campi e la griglia, con una scena di prova in cui la palla viene servita da una metà all'altra: `1`/`2`/`3` cambiano campo, `G` mostra la griglia di 1 m, `V` cambia la difficoltà. Novità rispetto alla versione browser: il **vento**, diverso per ogni campo e più forte con la difficoltà, che sposta la palla in volo; il segno di atterraggio ne tiene conto e un indicatore in alto a destra ne mostra direzione e velocità.
+In `godot/` c'è il porting in **Godot 4.7** (GDScript, 3D). Per ora contiene la fisica della palla, i tre campi e la griglia, con una scena di prova in cui la palla viene servita da una metà all'altra: `1`/`2`/`3` cambiano campo, `G` mostra la griglia di 1 m, `V` cambia la difficoltà. Novità rispetto alla versione browser: il **vento**, diverso per ogni campo e più forte con la difficoltà, che sposta la palla in volo; il segno di atterraggio ne tiene conto e un indicatore in alto a destra ne mostra direzione e velocità. La **rete** è simulata: si gonfia con il vento, si abbassa se il tiraggio è lento e cede quando la palla ci finisce dentro, e la palla in rete o sul nastro si valuta sulla rete come si trova in quel momento.
 
 ```bash
 godot --path godot                                         # avvia la scena
