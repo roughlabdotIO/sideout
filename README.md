@@ -106,7 +106,7 @@ js/
 
 ## Versione Godot (in corso)
 
-In `godot/` c'è il porting in **Godot 4.7** (GDScript, 3D). Per ora contiene la fisica della palla e il campo, con una scena di prova in cui la palla viene servita da una metà all'altra.
+In `godot/` c'è il porting in **Godot 4.7** (GDScript, 3D). Per ora contiene la fisica della palla, i tre campi e la griglia, con una scena di prova in cui la palla viene servita da una metà all'altra: `1`/`2`/`3` cambiano campo, `G` mostra la griglia di 1 m.
 
 ```bash
 godot --path godot                                         # avvia la scena

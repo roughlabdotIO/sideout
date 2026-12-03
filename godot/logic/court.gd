@@ -2,12 +2,20 @@ class_name Court
 extends RefCounted
 ## COURT — a playing court as pure data + geometry rules.
 ## Port of js/logic/court.js. No nodes here: the view draws a court from this object.
-## Not ported yet: the meter-cell grid (js/logic/grid.js).
 
 var id: String
 var type: String
-var center_x: float
-var center_z: float
+## World center of the court; the grid follows it.
+var center_x: float:
+	set(v):
+		center_x = v
+		if grid:
+			grid.center_x = v
+var center_z: float:
+	set(v):
+		center_z = v
+		if grid:
+			grid.center_z = v
 var width := Consts.COURT_W
 var length := Consts.COURT_L
 var half := Consts.HALF
@@ -16,6 +24,8 @@ var playable: bool
 var has_officials: bool
 var footprint_w: float
 var footprint_l: float
+## Meter-cell positioning grid over this court.
+var grid: CourtGrid
 
 
 func _init(p_type: String, p_id: String, p_center_x := 0.0, p_center_z := 0.0) -> void:
@@ -28,6 +38,7 @@ func _init(p_type: String, p_id: String, p_center_x := 0.0, p_center_z := 0.0) -
 	has_officials = rules["has_officials"]
 	footprint_w = rules["footprint_w"]
 	footprint_l = rules["footprint_l"]
+	grid = CourtGrid.new(center_x, center_z, width, length)
 
 
 ## World coordinates from court-local ones: {x, z}.

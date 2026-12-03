@@ -12,7 +12,10 @@ godot --headless --path godot -s res://tests/run_tests.gd  # tutti i test (exit 
 godot --headless --path godot -s res://tests/run_tests.gd -- flight   # solo i test che contengono "flight"
 godot --path godot                                         # avvia il gioco (finestra)
 godot --path godot --write-movie <scratchpad>/f.png --fixed-fps 60 --quit-after 150   # fotogrammi PNG da guardare
+godot --path godot -s res://tests/tour_venue.gd --write-movie <scratchpad>/f.png --fixed-fps 60   # giro guidato (griglia, campi laterali)
 ```
+
+I giri guidati (`tests/tour_*.gd`) avviano la scena e simulano i tasti con `InputEventAction` a fotogrammi fissi: servono a guardare una funzione senza mani sulla tastiera. Ogni giro elenca in testa quali fotogrammi guardare.
 
 Se `godot` non è nel PATH della shell corrente: `/c/Tools/Godot/godot` (Git Bash) o `C:\Tools\Godot\godot.cmd`.
 Il disco C: ha poco spazio: i fotogrammi vanno nello scratchpad e vanno cancellati dopo averli guardati.
@@ -38,7 +41,10 @@ Il disco C: ha poco spazio: i fotogrammi vanno nello scratchpad e vanno cancella
 
 ## Scene
 
-- `scenes/main.tscn` — nodi veri: `WorldEnvironment`, `Sun`, `Camera3D`, istanze di `court.tscn` e `ball.tscn`. `view/main.gd` fa solo il ciclo di gioco.
+- `scenes/main.tscn` — nodi veri: `WorldEnvironment`, `Sun`, `Camera3D`, `Venue` (istanza di `venue.tscn`), `Grid`, `Ball`, `HUD/Toast`. `view/main.gd` fa solo il ciclo di gioco: tasti, servizio automatico, camera che scorre sul campo attivo.
+- `scenes/venue.tscn` + `view/venue_view.gd` (`@tool`) — tre istanze di `court.tscn` (`MainCourt`, `SideLeft`, `SideRight`); al caricamento dà a ciascuna il suo `Court` della logica (`bind()`, abbinato per `court_id`), che ne fissa anche la posizione, e stende la sabbia sotto tutto. Emette `active_changed` al cambio di campo.
+- `view/grid_view.gd` — griglia di 1 m sul campo attivo (tasto G), con `highlight()` per cella attuale, cella obiettivo e area di movimento.
+- Comandi nell'Input Map (`project.godot`, sezione `[input]`): `court_main`/`court_left`/`court_right` (1/2/3), `toggle_grid` (G). Nuovi comandi vanno aggiunti lì, non letti come tasti nel codice.
 - `scenes/court.tscn` + `view/court_view.gd` (`@tool`) — disegna il campo dalla logica anche nell'editor. Le mesh sono figli *interni* (`INTERNAL_MODE_FRONT`), ricostruiti a ogni modifica e mai salvati nella scena; colori e misure sono `@export` regolabili dall'Inspector. Il centro del campo è la posizione del nodo.
 - `scenes/ball.tscn` + `view/ball_view.gd` — mesh della palla e segno di atterraggio come nodi della scena; lo script li muove leggendo `Ball`.
 
@@ -46,6 +52,12 @@ Regole: ciò che è aspetto (colori, luci, camera, mesh) sta nei nodi e si regol
 
 ## Stato
 
-Portati e testati: `constants`, `court` (senza la griglia), `ball`.
-Da portare, in ordine: `grid`, `venue`, `players`, `cellMove`/`cellApproach`, `aim`, `anchor`, `shots`, `serve`, `humanControl`, `match`, `sandWear`; poi la view (campo, giocatori con rig del braccio, palla, mirino).
+Il porting procede a tappe giocabili:
+
+1. ✅ Basi del campo: `constants`, `court`, `grid`, `venue`, `ball` (logica testata) + campi, griglia, cambio campo.
+2. Un giocatore che si muove: `players`, `cellMove`, `cellApproach`; comandi nell'Input Map (tastiera + gamepad); giocatore provvisorio (capsula).
+3. I tocchi, ricostruendo lo shot lab: `aim`, `anchor`, `shots`, `humanControl`, mirino e ancora.
+4. La partita: `serve`, `match`, AI (oggi dentro `sensible-beach-volley.html`, da estrarre in un modulo), punteggio e HUD.
+5. L'aspetto: rig e animazioni dei giocatori, `sandWear`, sbuffi, audio, spalti e arbitri, camera definitiva.
+6. Il resto: rimappatura del gamepad, difficoltà, rifiniture.
 Da decidere: lo stile della camera (il JS usa una camera ortogonale dall'alto con la palla come sprite; in Godot la scena è 3D vera).

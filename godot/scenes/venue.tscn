@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://view/venue_view.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/court.tscn" id="2"]
+
+[node name="Venue" type="Node3D"]
+script = ExtResource("1")
+
+[node name="MainCourt" parent="." instance=ExtResource("2")]
+
+[node name="SideLeft" parent="." instance=ExtResource("2")]
+court_type = "side"
+court_id = "side-left"
+
+[node name="SideRight" parent="." instance=ExtResource("2")]
+court_type = "side"
+court_id = "side-right"

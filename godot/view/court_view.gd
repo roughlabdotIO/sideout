@@ -49,14 +49,25 @@ extends Node3D
 		post_offset = v
 		_rebuild()
 
-## The logic court this node draws (rebuilt with the node's position).
+## The logic court this node draws: its own, built from the node's position,
+## or one handed over by bind() (the venue's).
 var court: Court
 
+var _bound := false
 var _root: Node3D
 
 
 func _ready() -> void:
 	_rebuild()
+
+
+## Draw a court owned by someone else (the venue): the node moves to its center.
+func bind(c: Court) -> void:
+	_bound = true
+	court = c
+	court_id = c.id
+	court_type = c.type   # rebuilds
+	position = Vector3(c.center_x, position.y, c.center_z)
 
 
 func _notification(what: int) -> void:
@@ -70,7 +81,8 @@ func _rebuild() -> void:
 	if not is_node_ready():
 		return
 	set_notify_transform(true)
-	court = Court.new(court_type, court_id, global_position.x, global_position.z)
+	if not _bound:
+		court = Court.new(court_type, court_id, global_position.x, global_position.z)
 	if _root:
 		_root.queue_free()
 	_root = Node3D.new()

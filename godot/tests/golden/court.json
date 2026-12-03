@@ -1,0 +1,2605 @@
+{
+ "constants": {
+  "sideScenePad": 8.4,
+  "protectionNet": {
+   "halfW": 7,
+   "halfL": 11
+  },
+  "gridCols": 8,
+  "gridRows": 16,
+  "gridHalfRows": 8
+ },
+ "inCourtDefault": [
+  {
+   "x": 0,
+   "z": 0,
+   "in": true
+  },
+  {
+   "x": 0.01,
+   "z": 0.01,
+   "in": true
+  },
+  {
+   "x": -0.01,
+   "z": -0.01,
+   "in": true
+  },
+  {
+   "x": 3.99,
+   "z": 7.99,
+   "in": true
+  },
+  {
+   "x": -4,
+   "z": -8,
+   "in": true
+  },
+  {
+   "x": 4,
+   "z": 8,
+   "in": true
+  },
+  {
+   "x": 4.1,
+   "z": 8.1,
+   "in": true
+  },
+  {
+   "x": 4.2,
+   "z": 0,
+   "in": false
+  },
+  {
+   "x": -4.16,
+   "z": 3,
+   "in": false
+  },
+  {
+   "x": 2.5,
+   "z": -3.7,
+   "in": true
+  },
+  {
+   "x": -1.5,
+   "z": 5.25,
+   "in": true
+  },
+  {
+   "x": 0.5,
+   "z": 0.5,
+   "in": true
+  },
+  {
+   "x": 3.5,
+   "z": -0.5,
+   "in": true
+  },
+  {
+   "x": -3.5,
+   "z": 7.5,
+   "in": true
+  },
+  {
+   "x": 6,
+   "z": -9.5,
+   "in": false
+  },
+  {
+   "x": -12,
+   "z": 20,
+   "in": false
+  },
+  {
+   "x": 1,
+   "z": -8.16,
+   "in": false
+  },
+  {
+   "x": 0,
+   "z": 8.149,
+   "in": true
+  },
+  {
+   "x": 2.999999,
+   "z": 1,
+   "in": true
+  },
+  {
+   "x": -2,
+   "z": 5.2,
+   "in": true
+  }
+ ],
+ "courts": [
+  {
+   "id": "main",
+   "type": "main",
+   "centerX": 0,
+   "centerZ": 0,
+   "footprintW": 32,
+   "footprintL": 38,
+   "playable": true,
+   "hasOfficials": true,
+   "homes": [
+    [
+     -2,
+     5.2
+    ],
+    [
+     2,
+     5.2
+    ],
+    [
+     -2,
+     -5.2
+    ],
+    [
+     2,
+     -5.2
+    ]
+   ],
+   "points": [
+    {
+     "x": 0,
+     "z": 0,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": 0,
+      "z": 0
+     },
+     "cell": {
+      "col": 4,
+      "row": 8,
+      "side": 1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": 0.5,
+      "z": 0.5
+     }
+    },
+    {
+     "x": 0.01,
+     "z": 0.01,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": 0.01,
+      "z": 0.01
+     },
+     "cell": {
+      "col": 4,
+      "row": 8,
+      "side": 1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": 0.5,
+      "z": 0.5
+     }
+    },
+    {
+     "x": -0.01,
+     "z": -0.01,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": -1,
+     "onUsaSide": false,
+     "toLocal": {
+      "x": -0.01,
+      "z": -0.01
+     },
+     "cell": {
+      "col": 3,
+      "row": 7,
+      "side": -1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": -0.5,
+      "z": -0.5
+     }
+    },
+    {
+     "x": 3.99,
+     "z": 7.99,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": 3.99,
+      "z": 7.99
+     },
+     "cell": {
+      "col": 7,
+      "row": 15,
+      "side": 1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": 3.5,
+      "z": 7.5
+     }
+    },
+    {
+     "x": -4,
+     "z": -8,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": -1,
+     "onUsaSide": false,
+     "toLocal": {
+      "x": -4,
+      "z": -8
+     },
+     "cell": {
+      "col": 0,
+      "row": 0,
+      "side": -1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": -3.5,
+      "z": -7.5
+     }
+    },
+    {
+     "x": 4,
+     "z": 8,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": 4,
+      "z": 8
+     },
+     "cell": {
+      "col": 7,
+      "row": 15,
+      "side": 1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": 3.5,
+      "z": 7.5
+     }
+    },
+    {
+     "x": 4.1,
+     "z": 8.1,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": 4.1,
+      "z": 8.1
+     },
+     "cell": {
+      "col": 7,
+      "row": 15,
+      "side": 1,
+      "onCourt": false
+     },
+     "snap": {
+      "x": 3.5,
+      "z": 7.5
+     }
+    },
+    {
+     "x": 4.2,
+     "z": 0,
+     "contains": false,
+     "inCourt": false,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": 4.2,
+      "z": 0
+     },
+     "cell": {
+      "col": 7,
+      "row": 8,
+      "side": 1,
+      "onCourt": false
+     },
+     "snap": {
+      "x": 3.5,
+      "z": 0.5
+     }
+    },
+    {
+     "x": -4.16,
+     "z": 3,
+     "contains": false,
+     "inCourt": false,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": -4.16,
+      "z": 3
+     },
+     "cell": {
+      "col": 0,
+      "row": 11,
+      "side": 1,
+      "onCourt": false
+     },
+     "snap": {
+      "x": -3.5,
+      "z": 3.5
+     }
+    },
+    {
+     "x": 2.5,
+     "z": -3.7,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": -1,
+     "onUsaSide": false,
+     "toLocal": {
+      "x": 2.5,
+      "z": -3.7
+     },
+     "cell": {
+      "col": 6,
+      "row": 4,
+      "side": -1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": 2.5,
+      "z": -3.5
+     }
+    },
+    {
+     "x": -1.5,
+     "z": 5.25,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": -1.5,
+      "z": 5.25
+     },
+     "cell": {
+      "col": 2,
+      "row": 13,
+      "side": 1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": -1.5,
+      "z": 5.5
+     }
+    },
+    {
+     "x": 0.5,
+     "z": 0.5,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": 0.5,
+      "z": 0.5
+     },
+     "cell": {
+      "col": 4,
+      "row": 8,
+      "side": 1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": 0.5,
+      "z": 0.5
+     }
+    },
+    {
+     "x": 3.5,
+     "z": -0.5,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": -1,
+     "onUsaSide": false,
+     "toLocal": {
+      "x": 3.5,
+      "z": -0.5
+     },
+     "cell": {
+      "col": 7,
+      "row": 7,
+      "side": -1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": 3.5,
+      "z": -0.5
+     }
+    },
+    {
+     "x": -3.5,
+     "z": 7.5,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": -3.5,
+      "z": 7.5
+     },
+     "cell": {
+      "col": 0,
+      "row": 15,
+      "side": 1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": -3.5,
+      "z": 7.5
+     }
+    },
+    {
+     "x": 6,
+     "z": -9.5,
+     "contains": false,
+     "inCourt": false,
+     "sideAtZ": -1,
+     "onUsaSide": false,
+     "toLocal": {
+      "x": 6,
+      "z": -9.5
+     },
+     "cell": {
+      "col": 7,
+      "row": 0,
+      "side": -1,
+      "onCourt": false
+     },
+     "snap": {
+      "x": 3.5,
+      "z": -7.5
+     }
+    },
+    {
+     "x": -12,
+     "z": 20,
+     "contains": false,
+     "inCourt": false,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": -12,
+      "z": 20
+     },
+     "cell": {
+      "col": 0,
+      "row": 15,
+      "side": 1,
+      "onCourt": false
+     },
+     "snap": {
+      "x": -3.5,
+      "z": 7.5
+     }
+    },
+    {
+     "x": 1,
+     "z": -8.16,
+     "contains": false,
+     "inCourt": false,
+     "sideAtZ": -1,
+     "onUsaSide": false,
+     "toLocal": {
+      "x": 1,
+      "z": -8.16
+     },
+     "cell": {
+      "col": 5,
+      "row": 0,
+      "side": -1,
+      "onCourt": false
+     },
+     "snap": {
+      "x": 1.5,
+      "z": -7.5
+     }
+    },
+    {
+     "x": 0,
+     "z": 8.149,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": 0,
+      "z": 8.149
+     },
+     "cell": {
+      "col": 4,
+      "row": 15,
+      "side": 1,
+      "onCourt": false
+     },
+     "snap": {
+      "x": 0.5,
+      "z": 7.5
+     }
+    },
+    {
+     "x": 2.999999,
+     "z": 1,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": 2.999999,
+      "z": 1
+     },
+     "cell": {
+      "col": 6,
+      "row": 9,
+      "side": 1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": 2.5,
+      "z": 1.5
+     }
+    },
+    {
+     "x": -2,
+     "z": 5.2,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": -2,
+      "z": 5.2
+     },
+     "cell": {
+      "col": 2,
+      "row": 13,
+      "side": 1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": -1.5,
+      "z": 5.5
+     }
+    }
+   ],
+   "toWorld": [
+    {
+     "lx": 0,
+     "lz": 0,
+     "w": {
+      "x": 0,
+      "z": 0
+     }
+    },
+    {
+     "lx": 0.01,
+     "lz": 0.01,
+     "w": {
+      "x": 0.01,
+      "z": 0.01
+     }
+    },
+    {
+     "lx": -0.01,
+     "lz": -0.01,
+     "w": {
+      "x": -0.01,
+      "z": -0.01
+     }
+    },
+    {
+     "lx": 3.99,
+     "lz": 7.99,
+     "w": {
+      "x": 3.99,
+      "z": 7.99
+     }
+    },
+    {
+     "lx": -4,
+     "lz": -8,
+     "w": {
+      "x": -4,
+      "z": -8
+     }
+    },
+    {
+     "lx": 4,
+     "lz": 8,
+     "w": {
+      "x": 4,
+      "z": 8
+     }
+    }
+   ],
+   "grid": {
+    "originX": -4,
+    "originZ": -8,
+    "cells": [
+     {
+      "col": 0,
+      "row": 0,
+      "w": {
+       "x": -3.5,
+       "z": -7.5
+      }
+     },
+     {
+      "col": 7,
+      "row": 15,
+      "w": {
+       "x": 3.5,
+       "z": 7.5
+      }
+     },
+     {
+      "col": 3,
+      "row": 8,
+      "w": {
+       "x": -0.5,
+       "z": 0.5
+      }
+     },
+     {
+      "col": 4,
+      "row": 7,
+      "w": {
+       "x": 0.5,
+       "z": -0.5
+      }
+     },
+     {
+      "col": -2,
+      "row": 3,
+      "w": {
+       "x": -3.5,
+       "z": -4.5
+      }
+     },
+     {
+      "col": 9,
+      "row": 20,
+      "w": {
+       "x": 3.5,
+       "z": 7.5
+      }
+     },
+     {
+      "col": 5,
+      "row": -1,
+      "w": {
+       "x": 1.5,
+       "z": -7.5
+      }
+     },
+     {
+      "col": 0,
+      "row": 15,
+      "w": {
+       "x": -3.5,
+       "z": 7.5
+      }
+     },
+     {
+      "col": 7,
+      "row": 0,
+      "w": {
+       "x": 3.5,
+       "z": -7.5
+      }
+     }
+    ],
+    "depth": [
+     {
+      "row": 0,
+      "side": 1,
+      "d": -8
+     },
+     {
+      "row": 0,
+      "side": -1,
+      "d": 7
+     },
+     {
+      "row": 3,
+      "side": 1,
+      "d": -5
+     },
+     {
+      "row": 3,
+      "side": -1,
+      "d": 4
+     },
+     {
+      "row": 7,
+      "side": 1,
+      "d": -1
+     },
+     {
+      "row": 7,
+      "side": -1,
+      "d": 0
+     },
+     {
+      "row": 8,
+      "side": 1,
+      "d": 0
+     },
+     {
+      "row": 8,
+      "side": -1,
+      "d": -1
+     },
+     {
+      "row": 12,
+      "side": 1,
+      "d": 4
+     },
+     {
+      "row": 12,
+      "side": -1,
+      "d": -5
+     },
+     {
+      "row": 15,
+      "side": 1,
+      "d": 7
+     },
+     {
+      "row": 15,
+      "side": -1,
+      "d": -8
+     }
+    ],
+    "halfCells": [
+     {
+      "side": 1,
+      "col": 0,
+      "depth": 0,
+      "w": {
+       "x": -3.5,
+       "z": 0.5
+      }
+     },
+     {
+      "side": 1,
+      "col": 7,
+      "depth": 7,
+      "w": {
+       "x": 3.5,
+       "z": 7.5
+      }
+     },
+     {
+      "side": 1,
+      "col": 3,
+      "depth": 4,
+      "w": {
+       "x": -0.5,
+       "z": 4.5
+      }
+     },
+     {
+      "side": -1,
+      "col": 0,
+      "depth": 0,
+      "w": {
+       "x": -3.5,
+       "z": -0.5
+      }
+     },
+     {
+      "side": -1,
+      "col": 7,
+      "depth": 7,
+      "w": {
+       "x": 3.5,
+       "z": -7.5
+      }
+     },
+     {
+      "side": -1,
+      "col": 2,
+      "depth": 5,
+      "w": {
+       "x": -1.5,
+       "z": -5.5
+      }
+     },
+     {
+      "side": 1,
+      "col": -1,
+      "depth": 9,
+      "w": {
+       "x": -3.5,
+       "z": 7.5
+      }
+     },
+     {
+      "side": -1,
+      "col": 9,
+      "depth": -3,
+      "w": {
+       "x": 3.5,
+       "z": -0.5
+      }
+     }
+    ]
+   },
+   "clamp": [
+    {
+     "lx": 0,
+     "lz": 0.1,
+     "side": 1,
+     "x": 0,
+     "z": 0.55
+    },
+    {
+     "lx": 9,
+     "lz": 12,
+     "side": 1,
+     "x": 5.5,
+     "z": 9.2
+    },
+    {
+     "lx": -9,
+     "lz": -0.2,
+     "side": 1,
+     "x": -5.5,
+     "z": 0.55
+    },
+    {
+     "lx": 1,
+     "lz": -3,
+     "side": 1,
+     "x": 1,
+     "z": 0.55
+    },
+    {
+     "lx": 0,
+     "lz": 0.1,
+     "side": -1,
+     "x": 0,
+     "z": -0.55
+    },
+    {
+     "lx": -7,
+     "lz": -12,
+     "side": -1,
+     "x": -5.5,
+     "z": -9.2
+    },
+    {
+     "lx": 2,
+     "lz": 3,
+     "side": -1,
+     "x": 2,
+     "z": -0.55
+    },
+    {
+     "lx": 0.5,
+     "lz": -5,
+     "side": -1,
+     "x": 0.5,
+     "z": -5
+    }
+   ]
+  },
+  {
+   "id": "side-left",
+   "type": "side",
+   "centerX": -30.2,
+   "centerZ": 0,
+   "footprintW": 16.4,
+   "footprintL": 24.4,
+   "playable": true,
+   "hasOfficials": false,
+   "homes": [
+    [
+     -32.2,
+     5.2
+    ],
+    [
+     -28.2,
+     5.2
+    ],
+    [
+     -32.2,
+     -5.2
+    ],
+    [
+     -28.2,
+     -5.2
+    ]
+   ],
+   "points": [
+    {
+     "x": -30.2,
+     "z": 0,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": 0,
+      "z": 0
+     },
+     "cell": {
+      "col": 4,
+      "row": 8,
+      "side": 1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": -29.700000000000003,
+      "z": 0.5
+     }
+    },
+    {
+     "x": -30.189999999999998,
+     "z": 0.01,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": 0.010000000000001563,
+      "z": 0.01
+     },
+     "cell": {
+      "col": 4,
+      "row": 8,
+      "side": 1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": -29.700000000000003,
+      "z": 0.5
+     }
+    },
+    {
+     "x": -30.21,
+     "z": -0.01,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": -1,
+     "onUsaSide": false,
+     "toLocal": {
+      "x": -0.010000000000001563,
+      "z": -0.01
+     },
+     "cell": {
+      "col": 3,
+      "row": 7,
+      "side": -1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": -30.700000000000003,
+      "z": -0.5
+     }
+    },
+    {
+     "x": -26.21,
+     "z": 7.99,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": 3.9899999999999984,
+      "z": 7.99
+     },
+     "cell": {
+      "col": 7,
+      "row": 15,
+      "side": 1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": -26.700000000000003,
+      "z": 7.5
+     }
+    },
+    {
+     "x": -34.2,
+     "z": -8,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": -1,
+     "onUsaSide": false,
+     "toLocal": {
+      "x": -4.0000000000000036,
+      "z": -8
+     },
+     "cell": {
+      "col": 0,
+      "row": 0,
+      "side": -1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": -33.7,
+      "z": -7.5
+     }
+    },
+    {
+     "x": -26.2,
+     "z": 8,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": 4,
+      "z": 8
+     },
+     "cell": {
+      "col": 7,
+      "row": 15,
+      "side": 1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": -26.700000000000003,
+      "z": 7.5
+     }
+    },
+    {
+     "x": -26.1,
+     "z": 8.1,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": 4.099999999999998,
+      "z": 8.1
+     },
+     "cell": {
+      "col": 7,
+      "row": 15,
+      "side": 1,
+      "onCourt": false
+     },
+     "snap": {
+      "x": -26.700000000000003,
+      "z": 7.5
+     }
+    },
+    {
+     "x": -26,
+     "z": 0,
+     "contains": false,
+     "inCourt": false,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": 4.199999999999999,
+      "z": 0
+     },
+     "cell": {
+      "col": 7,
+      "row": 8,
+      "side": 1,
+      "onCourt": false
+     },
+     "snap": {
+      "x": -26.700000000000003,
+      "z": 0.5
+     }
+    },
+    {
+     "x": -34.36,
+     "z": 3,
+     "contains": false,
+     "inCourt": false,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": -4.16,
+      "z": 3
+     },
+     "cell": {
+      "col": 0,
+      "row": 11,
+      "side": 1,
+      "onCourt": false
+     },
+     "snap": {
+      "x": -33.7,
+      "z": 3.5
+     }
+    },
+    {
+     "x": -27.7,
+     "z": -3.7,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": -1,
+     "onUsaSide": false,
+     "toLocal": {
+      "x": 2.5,
+      "z": -3.7
+     },
+     "cell": {
+      "col": 6,
+      "row": 4,
+      "side": -1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": -27.700000000000003,
+      "z": -3.5
+     }
+    },
+    {
+     "x": -31.7,
+     "z": 5.25,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": -1.5,
+      "z": 5.25
+     },
+     "cell": {
+      "col": 2,
+      "row": 13,
+      "side": 1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": -31.700000000000003,
+      "z": 5.5
+     }
+    },
+    {
+     "x": -29.7,
+     "z": 0.5,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": 0.5,
+      "z": 0.5
+     },
+     "cell": {
+      "col": 4,
+      "row": 8,
+      "side": 1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": -29.700000000000003,
+      "z": 0.5
+     }
+    },
+    {
+     "x": -26.7,
+     "z": -0.5,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": -1,
+     "onUsaSide": false,
+     "toLocal": {
+      "x": 3.5,
+      "z": -0.5
+     },
+     "cell": {
+      "col": 7,
+      "row": 7,
+      "side": -1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": -26.700000000000003,
+      "z": -0.5
+     }
+    },
+    {
+     "x": -33.7,
+     "z": 7.5,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": -3.5000000000000036,
+      "z": 7.5
+     },
+     "cell": {
+      "col": 0,
+      "row": 15,
+      "side": 1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": -33.7,
+      "z": 7.5
+     }
+    },
+    {
+     "x": -24.2,
+     "z": -9.5,
+     "contains": false,
+     "inCourt": false,
+     "sideAtZ": -1,
+     "onUsaSide": false,
+     "toLocal": {
+      "x": 6,
+      "z": -9.5
+     },
+     "cell": {
+      "col": 7,
+      "row": 0,
+      "side": -1,
+      "onCourt": false
+     },
+     "snap": {
+      "x": -26.700000000000003,
+      "z": -7.5
+     }
+    },
+    {
+     "x": -42.2,
+     "z": 20,
+     "contains": false,
+     "inCourt": false,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": -12.000000000000004,
+      "z": 20
+     },
+     "cell": {
+      "col": 0,
+      "row": 15,
+      "side": 1,
+      "onCourt": false
+     },
+     "snap": {
+      "x": -33.7,
+      "z": 7.5
+     }
+    },
+    {
+     "x": -29.2,
+     "z": -8.16,
+     "contains": false,
+     "inCourt": false,
+     "sideAtZ": -1,
+     "onUsaSide": false,
+     "toLocal": {
+      "x": 1,
+      "z": -8.16
+     },
+     "cell": {
+      "col": 5,
+      "row": 0,
+      "side": -1,
+      "onCourt": false
+     },
+     "snap": {
+      "x": -28.700000000000003,
+      "z": -7.5
+     }
+    },
+    {
+     "x": -30.2,
+     "z": 8.149,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": 0,
+      "z": 8.149
+     },
+     "cell": {
+      "col": 4,
+      "row": 15,
+      "side": 1,
+      "onCourt": false
+     },
+     "snap": {
+      "x": -29.700000000000003,
+      "z": 7.5
+     }
+    },
+    {
+     "x": -27.200001,
+     "z": 1,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": 2.999998999999999,
+      "z": 1
+     },
+     "cell": {
+      "col": 6,
+      "row": 9,
+      "side": 1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": -27.700000000000003,
+      "z": 1.5
+     }
+    },
+    {
+     "x": -32.2,
+     "z": 5.2,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": -2.0000000000000036,
+      "z": 5.2
+     },
+     "cell": {
+      "col": 1,
+      "row": 13,
+      "side": 1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": -32.7,
+      "z": 5.5
+     }
+    }
+   ],
+   "toWorld": [
+    {
+     "lx": 0,
+     "lz": 0,
+     "w": {
+      "x": -30.2,
+      "z": 0
+     }
+    },
+    {
+     "lx": 0.01,
+     "lz": 0.01,
+     "w": {
+      "x": -30.189999999999998,
+      "z": 0.01
+     }
+    },
+    {
+     "lx": -0.01,
+     "lz": -0.01,
+     "w": {
+      "x": -30.21,
+      "z": -0.01
+     }
+    },
+    {
+     "lx": 3.99,
+     "lz": 7.99,
+     "w": {
+      "x": -26.21,
+      "z": 7.99
+     }
+    },
+    {
+     "lx": -4,
+     "lz": -8,
+     "w": {
+      "x": -34.2,
+      "z": -8
+     }
+    },
+    {
+     "lx": 4,
+     "lz": 8,
+     "w": {
+      "x": -26.2,
+      "z": 8
+     }
+    }
+   ],
+   "grid": {
+    "originX": -34.2,
+    "originZ": -8,
+    "cells": [
+     {
+      "col": 0,
+      "row": 0,
+      "w": {
+       "x": -33.7,
+       "z": -7.5
+      }
+     },
+     {
+      "col": 7,
+      "row": 15,
+      "w": {
+       "x": -26.700000000000003,
+       "z": 7.5
+      }
+     },
+     {
+      "col": 3,
+      "row": 8,
+      "w": {
+       "x": -30.700000000000003,
+       "z": 0.5
+      }
+     },
+     {
+      "col": 4,
+      "row": 7,
+      "w": {
+       "x": -29.700000000000003,
+       "z": -0.5
+      }
+     },
+     {
+      "col": -2,
+      "row": 3,
+      "w": {
+       "x": -33.7,
+       "z": -4.5
+      }
+     },
+     {
+      "col": 9,
+      "row": 20,
+      "w": {
+       "x": -26.700000000000003,
+       "z": 7.5
+      }
+     },
+     {
+      "col": 5,
+      "row": -1,
+      "w": {
+       "x": -28.700000000000003,
+       "z": -7.5
+      }
+     },
+     {
+      "col": 0,
+      "row": 15,
+      "w": {
+       "x": -33.7,
+       "z": 7.5
+      }
+     },
+     {
+      "col": 7,
+      "row": 0,
+      "w": {
+       "x": -26.700000000000003,
+       "z": -7.5
+      }
+     }
+    ],
+    "depth": [
+     {
+      "row": 0,
+      "side": 1,
+      "d": -8
+     },
+     {
+      "row": 0,
+      "side": -1,
+      "d": 7
+     },
+     {
+      "row": 3,
+      "side": 1,
+      "d": -5
+     },
+     {
+      "row": 3,
+      "side": -1,
+      "d": 4
+     },
+     {
+      "row": 7,
+      "side": 1,
+      "d": -1
+     },
+     {
+      "row": 7,
+      "side": -1,
+      "d": 0
+     },
+     {
+      "row": 8,
+      "side": 1,
+      "d": 0
+     },
+     {
+      "row": 8,
+      "side": -1,
+      "d": -1
+     },
+     {
+      "row": 12,
+      "side": 1,
+      "d": 4
+     },
+     {
+      "row": 12,
+      "side": -1,
+      "d": -5
+     },
+     {
+      "row": 15,
+      "side": 1,
+      "d": 7
+     },
+     {
+      "row": 15,
+      "side": -1,
+      "d": -8
+     }
+    ],
+    "halfCells": [
+     {
+      "side": 1,
+      "col": 0,
+      "depth": 0,
+      "w": {
+       "x": -33.7,
+       "z": 0.5
+      }
+     },
+     {
+      "side": 1,
+      "col": 7,
+      "depth": 7,
+      "w": {
+       "x": -26.700000000000003,
+       "z": 7.5
+      }
+     },
+     {
+      "side": 1,
+      "col": 3,
+      "depth": 4,
+      "w": {
+       "x": -30.700000000000003,
+       "z": 4.5
+      }
+     },
+     {
+      "side": -1,
+      "col": 0,
+      "depth": 0,
+      "w": {
+       "x": -33.7,
+       "z": -0.5
+      }
+     },
+     {
+      "side": -1,
+      "col": 7,
+      "depth": 7,
+      "w": {
+       "x": -26.700000000000003,
+       "z": -7.5
+      }
+     },
+     {
+      "side": -1,
+      "col": 2,
+      "depth": 5,
+      "w": {
+       "x": -31.700000000000003,
+       "z": -5.5
+      }
+     },
+     {
+      "side": 1,
+      "col": -1,
+      "depth": 9,
+      "w": {
+       "x": -33.7,
+       "z": 7.5
+      }
+     },
+     {
+      "side": -1,
+      "col": 9,
+      "depth": -3,
+      "w": {
+       "x": -26.700000000000003,
+       "z": -0.5
+      }
+     }
+    ]
+   },
+   "clamp": [
+    {
+     "lx": 0,
+     "lz": 0.1,
+     "side": 1,
+     "x": -30.2,
+     "z": 0.55
+    },
+    {
+     "lx": 9,
+     "lz": 12,
+     "side": 1,
+     "x": -24.7,
+     "z": 9.2
+    },
+    {
+     "lx": -9,
+     "lz": -0.2,
+     "side": 1,
+     "x": -35.7,
+     "z": 0.55
+    },
+    {
+     "lx": 1,
+     "lz": -3,
+     "side": 1,
+     "x": -29.2,
+     "z": 0.55
+    },
+    {
+     "lx": 0,
+     "lz": 0.1,
+     "side": -1,
+     "x": -30.2,
+     "z": -0.55
+    },
+    {
+     "lx": -7,
+     "lz": -12,
+     "side": -1,
+     "x": -35.7,
+     "z": -9.2
+    },
+    {
+     "lx": 2,
+     "lz": 3,
+     "side": -1,
+     "x": -28.2,
+     "z": -0.55
+    },
+    {
+     "lx": 0.5,
+     "lz": -5,
+     "side": -1,
+     "x": -29.7,
+     "z": -5
+    }
+   ]
+  },
+  {
+   "id": "side-right",
+   "type": "side",
+   "centerX": 30.2,
+   "centerZ": 0,
+   "footprintW": 16.4,
+   "footprintL": 24.4,
+   "playable": true,
+   "hasOfficials": false,
+   "homes": [
+    [
+     28.2,
+     5.2
+    ],
+    [
+     32.2,
+     5.2
+    ],
+    [
+     28.2,
+     -5.2
+    ],
+    [
+     32.2,
+     -5.2
+    ]
+   ],
+   "points": [
+    {
+     "x": 30.2,
+     "z": 0,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": 0,
+      "z": 0
+     },
+     "cell": {
+      "col": 4,
+      "row": 8,
+      "side": 1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": 30.7,
+      "z": 0.5
+     }
+    },
+    {
+     "x": 30.21,
+     "z": 0.01,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": 0.010000000000001563,
+      "z": 0.01
+     },
+     "cell": {
+      "col": 4,
+      "row": 8,
+      "side": 1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": 30.7,
+      "z": 0.5
+     }
+    },
+    {
+     "x": 30.189999999999998,
+     "z": -0.01,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": -1,
+     "onUsaSide": false,
+     "toLocal": {
+      "x": -0.010000000000001563,
+      "z": -0.01
+     },
+     "cell": {
+      "col": 3,
+      "row": 7,
+      "side": -1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": 29.7,
+      "z": -0.5
+     }
+    },
+    {
+     "x": 34.19,
+     "z": 7.99,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": 3.9899999999999984,
+      "z": 7.99
+     },
+     "cell": {
+      "col": 7,
+      "row": 15,
+      "side": 1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": 33.7,
+      "z": 7.5
+     }
+    },
+    {
+     "x": 26.2,
+     "z": -8,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": -1,
+     "onUsaSide": false,
+     "toLocal": {
+      "x": -4,
+      "z": -8
+     },
+     "cell": {
+      "col": 0,
+      "row": 0,
+      "side": -1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": 26.7,
+      "z": -7.5
+     }
+    },
+    {
+     "x": 34.2,
+     "z": 8,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": 4.0000000000000036,
+      "z": 8
+     },
+     "cell": {
+      "col": 7,
+      "row": 15,
+      "side": 1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": 33.7,
+      "z": 7.5
+     }
+    },
+    {
+     "x": 34.3,
+     "z": 8.1,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": 4.099999999999998,
+      "z": 8.1
+     },
+     "cell": {
+      "col": 7,
+      "row": 15,
+      "side": 1,
+      "onCourt": false
+     },
+     "snap": {
+      "x": 33.7,
+      "z": 7.5
+     }
+    },
+    {
+     "x": 34.4,
+     "z": 0,
+     "contains": false,
+     "inCourt": false,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": 4.199999999999999,
+      "z": 0
+     },
+     "cell": {
+      "col": 7,
+      "row": 8,
+      "side": 1,
+      "onCourt": false
+     },
+     "snap": {
+      "x": 33.7,
+      "z": 0.5
+     }
+    },
+    {
+     "x": 26.04,
+     "z": 3,
+     "contains": false,
+     "inCourt": false,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": -4.16,
+      "z": 3
+     },
+     "cell": {
+      "col": 0,
+      "row": 11,
+      "side": 1,
+      "onCourt": false
+     },
+     "snap": {
+      "x": 26.7,
+      "z": 3.5
+     }
+    },
+    {
+     "x": 32.7,
+     "z": -3.7,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": -1,
+     "onUsaSide": false,
+     "toLocal": {
+      "x": 2.5000000000000036,
+      "z": -3.7
+     },
+     "cell": {
+      "col": 6,
+      "row": 4,
+      "side": -1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": 32.7,
+      "z": -3.5
+     }
+    },
+    {
+     "x": 28.7,
+     "z": 5.25,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": -1.5,
+      "z": 5.25
+     },
+     "cell": {
+      "col": 2,
+      "row": 13,
+      "side": 1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": 28.7,
+      "z": 5.5
+     }
+    },
+    {
+     "x": 30.7,
+     "z": 0.5,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": 0.5,
+      "z": 0.5
+     },
+     "cell": {
+      "col": 4,
+      "row": 8,
+      "side": 1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": 30.7,
+      "z": 0.5
+     }
+    },
+    {
+     "x": 33.7,
+     "z": -0.5,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": -1,
+     "onUsaSide": false,
+     "toLocal": {
+      "x": 3.5000000000000036,
+      "z": -0.5
+     },
+     "cell": {
+      "col": 7,
+      "row": 7,
+      "side": -1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": 33.7,
+      "z": -0.5
+     }
+    },
+    {
+     "x": 26.7,
+     "z": 7.5,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": -3.5,
+      "z": 7.5
+     },
+     "cell": {
+      "col": 0,
+      "row": 15,
+      "side": 1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": 26.7,
+      "z": 7.5
+     }
+    },
+    {
+     "x": 36.2,
+     "z": -9.5,
+     "contains": false,
+     "inCourt": false,
+     "sideAtZ": -1,
+     "onUsaSide": false,
+     "toLocal": {
+      "x": 6.0000000000000036,
+      "z": -9.5
+     },
+     "cell": {
+      "col": 7,
+      "row": 0,
+      "side": -1,
+      "onCourt": false
+     },
+     "snap": {
+      "x": 33.7,
+      "z": -7.5
+     }
+    },
+    {
+     "x": 18.2,
+     "z": 20,
+     "contains": false,
+     "inCourt": false,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": -12,
+      "z": 20
+     },
+     "cell": {
+      "col": 0,
+      "row": 15,
+      "side": 1,
+      "onCourt": false
+     },
+     "snap": {
+      "x": 26.7,
+      "z": 7.5
+     }
+    },
+    {
+     "x": 31.2,
+     "z": -8.16,
+     "contains": false,
+     "inCourt": false,
+     "sideAtZ": -1,
+     "onUsaSide": false,
+     "toLocal": {
+      "x": 1,
+      "z": -8.16
+     },
+     "cell": {
+      "col": 5,
+      "row": 0,
+      "side": -1,
+      "onCourt": false
+     },
+     "snap": {
+      "x": 31.7,
+      "z": -7.5
+     }
+    },
+    {
+     "x": 30.2,
+     "z": 8.149,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": 0,
+      "z": 8.149
+     },
+     "cell": {
+      "col": 4,
+      "row": 15,
+      "side": 1,
+      "onCourt": false
+     },
+     "snap": {
+      "x": 30.7,
+      "z": 7.5
+     }
+    },
+    {
+     "x": 33.199999,
+     "z": 1,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": 2.999998999999999,
+      "z": 1
+     },
+     "cell": {
+      "col": 6,
+      "row": 9,
+      "side": 1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": 32.7,
+      "z": 1.5
+     }
+    },
+    {
+     "x": 28.2,
+     "z": 5.2,
+     "contains": true,
+     "inCourt": true,
+     "sideAtZ": 1,
+     "onUsaSide": true,
+     "toLocal": {
+      "x": -2,
+      "z": 5.2
+     },
+     "cell": {
+      "col": 2,
+      "row": 13,
+      "side": 1,
+      "onCourt": true
+     },
+     "snap": {
+      "x": 28.7,
+      "z": 5.5
+     }
+    }
+   ],
+   "toWorld": [
+    {
+     "lx": 0,
+     "lz": 0,
+     "w": {
+      "x": 30.2,
+      "z": 0
+     }
+    },
+    {
+     "lx": 0.01,
+     "lz": 0.01,
+     "w": {
+      "x": 30.21,
+      "z": 0.01
+     }
+    },
+    {
+     "lx": -0.01,
+     "lz": -0.01,
+     "w": {
+      "x": 30.189999999999998,
+      "z": -0.01
+     }
+    },
+    {
+     "lx": 3.99,
+     "lz": 7.99,
+     "w": {
+      "x": 34.19,
+      "z": 7.99
+     }
+    },
+    {
+     "lx": -4,
+     "lz": -8,
+     "w": {
+      "x": 26.2,
+      "z": -8
+     }
+    },
+    {
+     "lx": 4,
+     "lz": 8,
+     "w": {
+      "x": 34.2,
+      "z": 8
+     }
+    }
+   ],
+   "grid": {
+    "originX": 26.2,
+    "originZ": -8,
+    "cells": [
+     {
+      "col": 0,
+      "row": 0,
+      "w": {
+       "x": 26.7,
+       "z": -7.5
+      }
+     },
+     {
+      "col": 7,
+      "row": 15,
+      "w": {
+       "x": 33.7,
+       "z": 7.5
+      }
+     },
+     {
+      "col": 3,
+      "row": 8,
+      "w": {
+       "x": 29.7,
+       "z": 0.5
+      }
+     },
+     {
+      "col": 4,
+      "row": 7,
+      "w": {
+       "x": 30.7,
+       "z": -0.5
+      }
+     },
+     {
+      "col": -2,
+      "row": 3,
+      "w": {
+       "x": 26.7,
+       "z": -4.5
+      }
+     },
+     {
+      "col": 9,
+      "row": 20,
+      "w": {
+       "x": 33.7,
+       "z": 7.5
+      }
+     },
+     {
+      "col": 5,
+      "row": -1,
+      "w": {
+       "x": 31.7,
+       "z": -7.5
+      }
+     },
+     {
+      "col": 0,
+      "row": 15,
+      "w": {
+       "x": 26.7,
+       "z": 7.5
+      }
+     },
+     {
+      "col": 7,
+      "row": 0,
+      "w": {
+       "x": 33.7,
+       "z": -7.5
+      }
+     }
+    ],
+    "depth": [
+     {
+      "row": 0,
+      "side": 1,
+      "d": -8
+     },
+     {
+      "row": 0,
+      "side": -1,
+      "d": 7
+     },
+     {
+      "row": 3,
+      "side": 1,
+      "d": -5
+     },
+     {
+      "row": 3,
+      "side": -1,
+      "d": 4
+     },
+     {
+      "row": 7,
+      "side": 1,
+      "d": -1
+     },
+     {
+      "row": 7,
+      "side": -1,
+      "d": 0
+     },
+     {
+      "row": 8,
+      "side": 1,
+      "d": 0
+     },
+     {
+      "row": 8,
+      "side": -1,
+      "d": -1
+     },
+     {
+      "row": 12,
+      "side": 1,
+      "d": 4
+     },
+     {
+      "row": 12,
+      "side": -1,
+      "d": -5
+     },
+     {
+      "row": 15,
+      "side": 1,
+      "d": 7
+     },
+     {
+      "row": 15,
+      "side": -1,
+      "d": -8
+     }
+    ],
+    "halfCells": [
+     {
+      "side": 1,
+      "col": 0,
+      "depth": 0,
+      "w": {
+       "x": 26.7,
+       "z": 0.5
+      }
+     },
+     {
+      "side": 1,
+      "col": 7,
+      "depth": 7,
+      "w": {
+       "x": 33.7,
+       "z": 7.5
+      }
+     },
+     {
+      "side": 1,
+      "col": 3,
+      "depth": 4,
+      "w": {
+       "x": 29.7,
+       "z": 4.5
+      }
+     },
+     {
+      "side": -1,
+      "col": 0,
+      "depth": 0,
+      "w": {
+       "x": 26.7,
+       "z": -0.5
+      }
+     },
+     {
+      "side": -1,
+      "col": 7,
+      "depth": 7,
+      "w": {
+       "x": 33.7,
+       "z": -7.5
+      }
+     },
+     {
+      "side": -1,
+      "col": 2,
+      "depth": 5,
+      "w": {
+       "x": 28.7,
+       "z": -5.5
+      }
+     },
+     {
+      "side": 1,
+      "col": -1,
+      "depth": 9,
+      "w": {
+       "x": 26.7,
+       "z": 7.5
+      }
+     },
+     {
+      "side": -1,
+      "col": 9,
+      "depth": -3,
+      "w": {
+       "x": 33.7,
+       "z": -0.5
+      }
+     }
+    ]
+   },
+   "clamp": [
+    {
+     "lx": 0,
+     "lz": 0.1,
+     "side": 1,
+     "x": 30.2,
+     "z": 0.55
+    },
+    {
+     "lx": 9,
+     "lz": 12,
+     "side": 1,
+     "x": 35.7,
+     "z": 9.2
+    },
+    {
+     "lx": -9,
+     "lz": -0.2,
+     "side": 1,
+     "x": 24.7,
+     "z": 0.55
+    },
+    {
+     "lx": 1,
+     "lz": -3,
+     "side": 1,
+     "x": 31.2,
+     "z": 0.55
+    },
+    {
+     "lx": 0,
+     "lz": 0.1,
+     "side": -1,
+     "x": 30.2,
+     "z": -0.55
+    },
+    {
+     "lx": -7,
+     "lz": -12,
+     "side": -1,
+     "x": 24.7,
+     "z": -9.2
+    },
+    {
+     "lx": 2,
+     "lz": 3,
+     "side": -1,
+     "x": 32.2,
+     "z": -0.55
+    },
+    {
+     "lx": 0.5,
+     "lz": -5,
+     "side": -1,
+     "x": 30.7,
+     "z": -5
+    }
+   ]
+  }
+ ],
+ "synced": [
+  {
+   "x": 0.3,
+   "z": 0.4,
+   "cell": {
+    "col": 4,
+    "row": 8,
+    "side": 1,
+    "onCourt": true
+   },
+   "cellKey": "4,8"
+  },
+  {
+   "x": -3.2,
+   "z": 6.9,
+   "cell": {
+    "col": 0,
+    "row": 14,
+    "side": 1,
+    "onCourt": true
+   },
+   "cellKey": "0,14"
+  },
+  {
+   "x": 5,
+   "z": -10,
+   "cell": {
+    "col": 7,
+    "row": 0,
+    "side": -1,
+    "onCourt": false
+   },
+   "cellKey": "7,0"
+  }
+ ],
+ "active": [
+  {
+   "id": "main",
+   "ok": true,
+   "wx": [
+    0,
+    2.5,
+    -3.9
+   ],
+   "wz": [
+    0,
+    6.5,
+    -3.2,
+    -8.5
+   ],
+   "lz": [
+    0,
+    4.2,
+    -7.7
+   ],
+   "txFrom": [
+    1.8,
+    5,
+    -3
+   ]
+  },
+  {
+   "id": "side-left",
+   "ok": true,
+   "wx": [
+    -30.2,
+    -27.7,
+    -34.1
+   ],
+   "wz": [
+    0,
+    6.5,
+    -3.2,
+    -8.5
+   ],
+   "lz": [
+    0,
+    4.2,
+    -7.7
+   ],
+   "txFrom": [
+    -28.4,
+    -25.2,
+    -33.2
+   ]
+  },
+  {
+   "id": "side-right",
+   "ok": true,
+   "wx": [
+    30.2,
+    32.7,
+    26.3
+   ],
+   "wz": [
+    0,
+    6.5,
+    -3.2,
+    -8.5
+   ],
+   "lz": [
+    0,
+    4.2,
+    -7.7
+   ],
+   "txFrom": [
+    32,
+    35.2,
+    27.2
+   ]
+  }
+ ],
+ "badId": false
+}
